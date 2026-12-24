@@ -1,0 +1,5 @@
+season,starts_on,ends_on,main_day,why_these_dates,source
+Winter holidays 2025-26,2025-12-15,2026-01-05,,"The days when fares were high. No official winter holiday found, so Rafiq should confirm.",evidence/phase3/01_season_dates.txt
+Eid-ul-Fitr 2026,2026-03-15,2026-03-26,2026-03-21,"6 days before Eid to 5 days after, the days when fares were high.",https://thedailystar.net/news/bangladesh/news/govt-announces-official-list-public-holidays-2026-4031596
+Eid-ul-Azha 2026,2026-05-22,2026-06-02,2026-05-28,"6 days before Eid to 5 days after, the days when fares were high.",https://thedailystar.net/news/bangladesh/news/govt-announces-official-list-public-holidays-2026-4031596
+Winter holidays 2026-27,2026-12-15,2027-01-05,,The same days as the winter before. Not over yet when these files end.,evidence/phase3/01_season_dates.txt

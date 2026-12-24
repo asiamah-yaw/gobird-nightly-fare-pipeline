@@ -4,10 +4,18 @@ sources:
   - name: raw
     description: Every file exactly as the consolidators sent it. All their columns are text.
     schema: raw
+    # New rows are expected every night. Loading the same file again adds none, so an old file counts as stale.
+    loaded_at_field: _loaded_at
+    config:
+      freshness:
+        warn_after: {count: 26, period: hour}
+        error_after: {count: 50, period: hour}
     tables:
       - name: consolidator_a
         description: Rows of fares_consolidator_a files. One row for each line in each file version.
       - name: consolidator_b
         description: Rows of fares_consolidator_b files. One row for each line in each file version.
       - name: landing_log
+        config:
+          freshness: null
         description: One row for every file in every run, loaded, skipped or refused, with the reason.

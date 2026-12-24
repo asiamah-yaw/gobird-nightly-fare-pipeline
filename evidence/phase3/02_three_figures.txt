@@ -1,0 +1,65 @@
+Query: evidence/phase3/02_three_figures.sql
+Command: python evidence/run_queries.py phase3
+Date: 2026-12-24 16:09
+Run by: assisted run, owner to repeat
+
+1. Average fare by airline (taka)
+       airline_name        | average_fare | bookings | average_fare_a | bookings_a | average_fare_b | bookings_b | refunds | other_currency | no_fare 
+---------------------------+--------------+----------+----------------+------------+----------------+------------+---------+----------------+---------
+ Singapore Airlines        |        55753 |     5311 |          55315 |       5097 |          66187 |        214 |       8 |             10 |       0
+ SriLankan Airlines        |        55451 |     5377 |          55191 |       5155 |          61500 |        222 |       5 |             13 |       0
+ Etihad Airways            |        55328 |     5108 |          55178 |       4905 |          58954 |        203 |       5 |             14 |       0
+ Novoair                   |        55305 |     5360 |          55018 |       5160 |          62709 |        200 |       8 |             14 |       0
+ Thai Airways              |        55125 |     5389 |          55145 |       5184 |          54606 |        205 |       5 |             12 |       0
+ Emirates                  |        54982 |     5286 |          54518 |       5060 |          65365 |        226 |      10 |             20 |       0
+ US-Bangla Airlines        |        54718 |     5326 |          54405 |       5112 |          62178 |        214 |       8 |             13 |       0
+ Air India                 |        54425 |     5186 |          54103 |       4967 |          61732 |        219 |       8 |              8 |       0
+ Saudia                    |        54413 |     5325 |          54120 |       5110 |          61372 |        215 |       8 |             11 |       0
+ Malaysia Airlines         |        54196 |     5251 |          53422 |       5022 |          71173 |        229 |       8 |             16 |       1
+ Biman Bangladesh Airlines |        53889 |     5260 |          53610 |       5088 |          62119 |        172 |       9 |             11 |       0
+ Qatar Airways             |        53463 |     5252 |          52838 |       5041 |          68409 |        211 |      13 |              8 |       0
+
+2. Most popular routes: the first 10, and bookings without a destination
+ place  |           route           | bookings | bookings_a | bookings_b | file_rows 
+--------+---------------------------+----------+------------+------------+-----------
+      1 | Dhaka to Riyadh           |     6005 |       5589 |        416 |      6051
+      2 | Dhaka to Doha             |     5990 |       5593 |        397 |      6026
+      3 | Dhaka to Dubai            |     5858 |       5434 |        424 |      5899
+      4 | Dhaka to Abu Dhabi        |     5806 |       5418 |        388 |      5841
+      5 | Dhaka to Jeddah           |     5744 |       5390 |        354 |      5781
+      6 | Cox's Bazar to Chattogram |     2268 |       2240 |         28 |      2280
+      7 | Chattogram to Sylhet      |     2262 |       2229 |         33 |      2268
+      8 | Sylhet to Chattogram      |     2222 |       2195 |         27 |      2233
+      9 | Chattogram to Cox's Bazar |     2216 |       2176 |         40 |      2227
+     10 | Sylhet to Cox's Bazar     |     2191 |       2163 |         28 |      2201
+ (null) | Destination not given     |       58 |          0 |         58 |        59
+
+3. Fares by season, by the day of travel (taka)
+         season          | starts_on  |  ends_on   | still_being_booked | average_fare | percent_above | bookings | average_fare_a | average_fare_b | bookings_b | left_out 
+-------------------------+------------+------------+--------------------+--------------+---------------+----------+----------------+----------------+------------+----------
+ Winter holidays 2025-26 | 2025-12-15 | 2026-01-05 | f                  |        87357 |          74.0 |     3046 |          87357 |         (null) |          0 |       15
+ Eid-ul-Fitr 2026        | 2026-03-15 | 2026-03-26 | f                  |        91547 |          82.4 |     1987 |          91547 |         (null) |          0 |        5
+ Eid-ul-Azha 2026        | 2026-05-22 | 2026-06-02 | f                  |        95847 |          90.9 |     1848 |          95847 |         (null) |          0 |       11
+ Winter holidays 2026-27 | 2026-12-15 | 2027-01-05 | t                  |        58990 |        (null) |      492 |          48097 |          64950 |        318 |        1
+ Booking date not known  | (null)     | (null)     | (null)             |       (null) |        (null) |        0 |         (null) |         (null) |          0 |        0
+ Ordinary days           | (null)     | (null)     | (null)             |        50197 |        (null) |    53928 |          49732 |          62536 |       1958 |      205
+ Travel date not known   | (null)     | (null)     | (null)             |        52628 |        (null) |     2130 |          50887 |          65481 |        254 |        9
+
+3b. The same by the day of booking
+         season          | average_fare_by_booking_date | bookings_by_booking_date | left_out_by_booking_date 
+-------------------------+------------------------------+--------------------------+--------------------------
+ Winter holidays 2025-26 |                        58284 |                     4232 |                        9
+ Eid-ul-Fitr 2026        |                        58788 |                     2318 |                        9
+ Eid-ul-Azha 2026        |                        51050 |                     2542 |                       16
+ Winter holidays 2026-27 |                       (null) |                        0 |                        0
+ Booking date not known  |                       177384 |                        1 |                        0
+ Ordinary days           |                        54481 |                    54338 |                      212
+ Travel date not known   |                       (null) |                        0 |                        0
+
+Are seasons dearer only because people fly other routes? Season fares against ordinary days on the same routes
+         season          | average_fare | ordinary_fare_on_the_same_routes | percent_above 
+-------------------------+--------------+----------------------------------+---------------
+ Eid-ul-Azha 2026        |        95847 |                            50293 |          90.6
+ Eid-ul-Fitr 2026        |        91547 |                            50084 |          82.8
+ Winter holidays 2025-26 |        87357 |                            49458 |          76.6
+ Winter holidays 2026-27 |        58302 |                            61024 |          -4.5

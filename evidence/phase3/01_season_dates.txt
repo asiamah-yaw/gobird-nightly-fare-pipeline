@@ -1,0 +1,55 @@
+Query: evidence/phase3/01_season_dates.sql
+Command: python evidence/run_queries.py phase3
+Date: 2026-12-24 16:09
+Run by: assisted run, owner to repeat
+
+A normal travel day: the middle of all the daily averages, for days with at least 50 bookings (taka)
+ days | normal_day 
+------+------------
+  458 |      50092
+
+Every run of 4 or more days in a row where the daily average is at least 40 percent above a normal day
+ first_day  |  last_day  | days | bookings | lowest_day | highest_day 
+------------+------------+------+----------+------------+-------------
+ 2025-12-15 | 2026-01-05 |   22 |     2947 |      75125 |      105169
+ 2026-03-15 | 2026-03-26 |   12 |     1987 |      81597 |      100969
+ 2026-05-22 | 2026-06-02 |   12 |     1729 |      77750 |      106952
+
+The two days before and after each of those runs, to see how sharp the edges are
+ departure_date | bookings | average_fare 
+----------------+----------+--------------
+ 2025-12-13     |      123 |        49619
+ 2025-12-14     |      120 |        61295
+ 2025-12-15     |      135 |        82301
+ 2025-12-16     |      145 |        94548
+ 2026-01-04     |      102 |        89693
+ 2026-01-05     |      107 |        81162
+ 2026-01-06     |       83 |        53400
+ 2026-01-07     |       94 |        58020
+ 2026-03-13     |      159 |        54423
+ 2026-03-14     |      159 |        50551
+ 2026-03-15     |      143 |        96069
+ 2026-03-16     |      152 |        84824
+ 2026-03-25     |      170 |        87020
+ 2026-03-26     |      172 |        82980
+ 2026-03-27     |      143 |        63959
+ 2026-03-28     |      153 |        58663
+ 2026-05-20     |      131 |        61668
+ 2026-05-21     |      159 |        59022
+ 2026-05-22     |      165 |       104143
+ 2026-05-23     |      149 |       106952
+ 2026-06-01     |      119 |        82465
+ 2026-06-02     |       94 |        92264
+ 2026-06-03     |      118 |        47316
+ 2026-06-04     |       99 |        58178
+
+The same weeks by booking day: does the fare move with the day people book?
+      view       | cheapest_week | dearest_week | times 
+-----------------+---------------+--------------+-------
+ by travel week  |         44644 |        94683 |  2.12
+ by booking week |         46084 |        67834 |  1.47
+
+Travel dates in file B: do they reach an Eid?
+ first_travel_day | last_travel_day | bookings 
+------------------+-----------------+----------
+ 2026-08-26       | 2027-01-03      |     2277

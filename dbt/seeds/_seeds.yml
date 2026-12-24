@@ -22,3 +22,26 @@ seeds:
       - name: city_name
         description: The name shown to Rafiq.
         data_tests: [not_null]
+
+  - name: seasons
+    description: >
+      Rafiq's make-or-break weeks. Add next year's Eid when the government announces it, then run dbt again.
+      A travel date outside these weeks counts as an ordinary day.
+    config:
+      column_types: {starts_on: date, ends_on: date, main_day: date}
+    columns:
+      - name: season
+        description: The name shown to Rafiq.
+        data_tests: [unique, not_null]
+      - name: starts_on
+        description: First travel day of the season.
+        data_tests: [not_null]
+      - name: ends_on
+        description: Last travel day of the season.
+        data_tests: [not_null]
+      - name: main_day
+        description: The day of Eid. Empty for winter.
+      - name: why_these_dates
+        description: How the first and last day were chosen.
+      - name: source
+        description: Where the dates come from.

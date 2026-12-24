@@ -44,7 +44,7 @@ select
         else nullif(substring(passengers_text from '^\s*(\d{1,3})\M')::int, 0)
     end as passengers,
     case when upper(trim(currency_text)) in ('USD', 'US$') then 'USD'
-         else upper(trim(currency_text)) end as currency
+         else nullif(upper(trim(currency_text)), '') end as currency
 from dates_read as d
 left join {{ ref('city_spellings') }} as origin on origin.spelling = lower(trim(d.origin_text))
 left join {{ ref('city_spellings') }} as destination on destination.spelling = lower(trim(d.destination_text))

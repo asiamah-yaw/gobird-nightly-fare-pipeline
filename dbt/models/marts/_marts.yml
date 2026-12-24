@@ -2,11 +2,18 @@ version: 2
 
 models:
   - name: fct_bookings
-    description: One row for each booking from either consolidator, cleaned. Every figure for Rafiq starts here.
+    description: >
+      One row for each booking from either consolidator, cleaned. Every figure for Rafiq starts here.
+      A normal run looks back 3 days from the newest row it already has. That is enough because it counts the day a row
+      arrived, not the day of booking. A file for last month that comes tonight is new tonight. The 3 days cover nights
+      where rows landed but the build failed. The full rebuild on Friday corrects anything a changed rule left behind.
     columns:
+      - name: booking_key
+        description: Consolidator and booking reference together. A reference alone could be reused by another consolidator.
+        data_tests: [unique, not_null]
       - name: booking_ref
         description: The booking reference. GB numbers come from consolidator A, FA numbers from B.
-        data_tests: [unique, not_null]
+        data_tests: [not_null]
       - name: source_system
         description: Which consolidator sent the booking, consolidator_a or consolidator_b.
         data_tests:
@@ -32,6 +39,8 @@ models:
           - relationships:
               arguments: {to: ref('airlines'), field: airline_code}
               config: {severity: warn}
+      - name: airline_name
+        description: The airline's name on the booking date, from airline_history.
       - name: origin_city
         description: The city the trip starts from.
       - name: destination_city
@@ -43,7 +52,7 @@ models:
       - name: passengers
         description: Number of travellers. Empty when the file had a blank or a zero.
       - name: currency
-        description: BDT or USD.
+        description: BDT or USD. Empty when the file did not say.
       - name: base_fare
         description: Fare before taxes and fees, as sent. Negative for a refund.
       - name: taxes
@@ -53,7 +62,7 @@ models:
       - name: total_fare
         description: Total for the booking. If the total was blank, it is base fare plus taxes plus fees.
       - name: fare_use
-        description: Whether the fare is in the average, or why not. In average, refund, other currency or no fare.
+        description: Whether the fare is in the average, or why not. A missing currency counts as other currency.
         data_tests:
           - accepted_values: {arguments: {values: [in average, refund, other currency, no fare]}}
       - name: rows_received
@@ -96,28 +105,142 @@ models:
         data_tests:
           - accepted_values: {arguments: {values: [every figure, average fare, routes, seasons, nothing]}}
 
+  - name: average_fare_by_airline
+    description: >
+      Figure 1 for Rafiq. The average total fare for one booking, in taka. A booking can be for several passengers.
+      Refunds and other currencies are not in the average. They are counted in their own columns.
+    columns:
+      - name: airline_code
+        description: Two-letter airline code.
+        data_tests: [unique, not_null]
+      - name: airline_name
+        description: The airline's name today.
+      - name: average_fare
+        description: Average total fare of a booking in taka, both consolidators together.
+      - name: bookings
+        description: How many bookings are in that average.
+      - name: average_fare_a
+        description: The same average for consolidator A only.
+      - name: bookings_a
+        description: How many bookings of consolidator A are in it.
+      - name: average_fare_b
+        description: The same average for consolidator B only.
+      - name: bookings_b
+        description: How many bookings of consolidator B are in it.
+      - name: refunds_left_out
+        description: Refunds, which have a negative total.
+      - name: other_currency_left_out
+        description: Bookings not in taka, or without a currency. The files have no exchange rate.
+      - name: no_fare_left_out
+        description: Bookings where no copy had a usable fare.
+
+  - name: popular_routes
+    description: Figure 2 for Rafiq. Every route from the most to the least booked. Each booking counts once.
+    columns:
+      - name: place
+        description: 1 is the most popular. Empty for bookings without a destination.
+      - name: route
+        description: Origin and destination, or "Destination not given".
+        data_tests: [unique, not_null]
+      - name: bookings
+        description: Number of bookings on the route.
+      - name: bookings_a
+        description: How many of them came from consolidator A.
+      - name: bookings_b
+        description: How many of them came from consolidator B.
+      - name: file_rows
+        description: The same count by rows in the files, so a booking that was sent twice counts twice.
+
+  - name: fares_by_season
+    description: >
+      Figure 3 for Rafiq. Average fare in the Eid and winter weeks against ordinary days, by the day of travel.
+      The last columns show the same by the day of booking.
+    columns:
+      - name: season
+        description: A season from the seasons list, "Ordinary days", or a line for unknown dates.
+        data_tests: [unique, not_null]
+      - name: starts_on
+        description: First day of the season.
+      - name: ends_on
+        description: Last day of the season.
+      - name: still_being_booked
+        description: True when the season ends after the newest booking, so more bookings will come.
+      - name: average_fare
+        description: Average total fare of a booking in taka, for trips that leave in the season.
+      - name: percent_above_ordinary_days
+        description: How much higher that average is than on ordinary days. Empty while the season is still being booked.
+      - name: bookings
+        description: How many bookings are in the average.
+      - name: average_fare_a
+        description: The same average for consolidator A only.
+      - name: bookings_a
+        description: How many bookings of consolidator A are in it.
+      - name: average_fare_b
+        description: The same average for consolidator B only.
+      - name: bookings_b
+        description: How many bookings of consolidator B are in it.
+      - name: left_out_of_average
+        description: Refunds, other currencies and unknown fares in the same season.
+      - name: average_fare_by_booking_date
+        description: Average fare of the bookings made in the season, whenever they travel.
+      - name: bookings_by_booking_date
+        description: How many bookings are in that average.
+      - name: left_out_by_booking_date
+        description: Refunds, other currencies and unknown fares booked in the season.
+
 unit_tests:
   - name: the_right_copy_of_a_booking_wins
     description: The latest file date wins, then the later landing, then the fullest row, then the later line.
     model: fct_bookings
+    overrides:
+      macros: {is_incremental: false}
     given:
+      - input: ref('airline_history')
+        rows:
+          - {airline_code: EK, airline_name: Emirates, dbt_valid_from: 2026-12-24}
+          - {airline_code: EK, airline_name: Emirates Airline, dbt_valid_from: 2027-02-01}
       - input: ref('int_bookings_dated')
         rows:
           # A late file with an older date does not replace a newer one.
-          - {booking_ref: GB000001, file_date: 2026-09-05, landing_id: 1, line_number: 2, total_fare_sent: 100, currency: BDT}
+          - {booking_ref: GB000001, file_date: 2026-09-05, landing_id: 1, line_number: 2, total_fare_sent: 100, currency: BDT, airline_code: EK, booking_date: 2026-09-05}
           - {booking_ref: GB000001, file_date: 2026-09-04, landing_id: 9, line_number: 2, total_fare_sent: 999, currency: BDT}
           # Same file date: the correction landed later.
           - {booking_ref: GB000002, file_date: 2026-09-05, landing_id: 1, line_number: 3, total_fare_sent: 100, currency: BDT, passengers: 1}
-          - {booking_ref: GB000002, file_date: 2026-09-05, landing_id: 2, line_number: 3, total_fare_sent: 200, currency: BDT}
+          - {booking_ref: GB000002, file_date: 2026-09-05, landing_id: 2, line_number: 3, total_fare_sent: 200, currency: BDT, airline_code: EK, booking_date: 2027-03-01}
           # Same file: the fuller row, even though it comes first.
           - {booking_ref: GB000003, file_date: 2026-09-05, landing_id: 1, line_number: 4, total_fare_sent: -50, currency: BDT, passengers: 2}
           - {booking_ref: GB000003, file_date: 2026-09-05, landing_id: 1, line_number: 5, total_fare_sent: -50, currency: BDT}
           # A blank total is rebuilt. An unusable reference is not a booking.
           - {booking_ref: FA-00004, file_date: 2026-09-05, landing_id: 2, line_number: 6, base_fare: 70, taxes: 20, fees: 10, currency: BDT}
           - {booking_ref: '', file_date: 2026-09-05, landing_id: 2, line_number: 7, total_fare_sent: 5, currency: BDT}
+          # Numbers grow past the lengths we see today.
+          - {booking_ref: GB1000000, file_date: 2026-09-05, landing_id: 1, line_number: 8, total_fare_sent: 80, currency: BDT}
+          - {booking_ref: FA-100000, file_date: 2026-09-05, landing_id: 2, line_number: 9, total_fare_sent: 90, currency: BDT}
+          # Without a currency we cannot say the fare is in taka.
+          - {booking_ref: GB000010, file_date: 2026-09-05, landing_id: 1, line_number: 10, total_fare_sent: 10, currency: null}
     expect:
       rows:
-        - {booking_ref: GB000001, total_fare: 100, rows_received: 2, line_number: 2, fare_use: in average}
-        - {booking_ref: GB000002, total_fare: 200, rows_received: 2, line_number: 3, fare_use: in average}
-        - {booking_ref: GB000003, total_fare: -50, rows_received: 2, line_number: 4, fare_use: refund}
-        - {booking_ref: FA-00004, total_fare: 100, rows_received: 1, line_number: 6, fare_use: in average}
+        - {booking_ref: GB000001, total_fare: 100, rows_received: 2, airline_name: Emirates, line_number: 2, fare_use: in average}
+        - {booking_ref: GB000002, total_fare: 200, rows_received: 2, airline_name: Emirates Airline, line_number: 3, fare_use: in average}
+        - {booking_ref: GB000003, total_fare: -50, rows_received: 2, airline_name: null, line_number: 4, fare_use: refund}
+        - {booking_ref: FA-00004, total_fare: 100, rows_received: 1, airline_name: null, line_number: 6, fare_use: in average}
+        - {booking_ref: GB1000000, total_fare: 80, rows_received: 1, airline_name: null, line_number: 8, fare_use: in average}
+        - {booking_ref: FA-100000, total_fare: 90, rows_received: 1, airline_name: null, line_number: 9, fare_use: in average}
+        - {booking_ref: GB000010, total_fare: 10, rows_received: 1, airline_name: null, line_number: 10, fare_use: other currency}
+
+  - name: two_consolidators_may_use_the_same_number
+    description: The same reference from two consolidators is two bookings.
+    model: fct_bookings
+    overrides:
+      macros: {is_incremental: false}
+    given:
+      - input: ref('airline_history')
+        rows: []
+      - input: ref('int_bookings_dated')
+        rows:
+          - {source_system: consolidator_a, booking_ref: GB000001, file_date: 2026-09-05, landing_id: 1, line_number: 2, total_fare_sent: 100, currency: BDT}
+          - {source_system: consolidator_b, booking_ref: GB000001, file_date: 2026-09-05, landing_id: 2, line_number: 2, total_fare_sent: 200, currency: BDT}
+    expect:
+      rows:
+        - {source_system: consolidator_a, booking_ref: GB000001, total_fare: 100, rows_received: 1}
+        - {source_system: consolidator_b, booking_ref: GB000001, total_fare: 200, rows_received: 1}
