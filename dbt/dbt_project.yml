@@ -1,0 +1,30 @@
+name: gobird
+version: "1.0.0"
+config-version: 2
+profile: gobird
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+clean-targets: ["target", "dbt_packages"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+models:
+  gobird:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: staging
+      +materialized: table
+    marts:
+      +schema: mart
+      +materialized: table
+
+seeds:
+  gobird:
+    +schema: staging

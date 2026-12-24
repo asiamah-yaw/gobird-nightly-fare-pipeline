@@ -1,0 +1,82 @@
+Phase 0: the stack is healthy, and Airflow and dbt reach the database
+Date: 2026-12-24 12:59 (PC time)
+Machine: Windows 11 Pro laptop, Docker Desktop 29.10.1, 8 CPUs, 15.5 GiB memory for Docker
+Run by: assisted run, owner to repeat
+Database user and host are left out of the dbt output.
+
+> docker compose ps --format "table {{.Service}}\t{{.Status}}"
+SERVICE                 STATUS
+airflow-apiserver       Up 3 minutes (healthy)
+airflow-dag-processor   Up 3 minutes (healthy)
+airflow-scheduler       Up 3 minutes (healthy)
+airflow-triggerer       Up 3 minutes (healthy)
+mailpit                 Up 27 minutes (healthy)
+postgres                Up 3 minutes (healthy)
+exit code 0
+
+> docker compose exec airflow-scheduler airflow version
+3.3.2
+exit code 0
+
+> docker compose exec airflow-scheduler dbt --version
+Core:
+  - installed: 1.11.15
+  - latest:    1.12.8  - Update available!
+
+  Your version of dbt-core is out of date!
+  You can find instructions for upgrading here:
+  https://docs.getdbt.com/docs/installation
+
+Plugins:
+  - postgres: 1.11.0 - Up to date!
+exit code 0
+
+> docker compose exec postgres postgres --version
+postgres (PostgreSQL) 16.16 (Debian 16.16-1.pgdg13+1)
+exit code 0
+
+> docker compose exec airflow-scheduler airflow db check
+2026-12-24T13:00:07.904420Z [info     ] Connection successful.         [airflow.utils.db] loc=db.py:1531
+exit code 0
+
+> docker compose exec airflow-scheduler dbt debug --project-dir /opt/airflow/dbt
+13:00:11  Running with dbt=1.11.15
+13:00:11  dbt version: 1.11.15
+13:00:11  python version: 3.12.14
+13:00:11  python path: /opt/dbt-venv/bin/python3.12
+13:00:11  os info: Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.36
+13:00:11  Using profiles dir at /opt/airflow/dbt
+13:00:11  Using profiles.yml file at /opt/airflow/dbt/profiles.yml
+13:00:11  Using dbt_project.yml file at /opt/airflow/dbt/dbt_project.yml
+13:00:11  adapter type: postgres
+13:00:11  adapter version: 1.11.0
+13:00:11  Configuration:
+13:00:11    profiles.yml file [OK found and valid]
+13:00:11    dbt_project.yml file [OK found and valid]
+13:00:11  Required dependencies:
+13:00:11   - git [OK found]
+
+13:00:11  Connection:
+13:00:11    port: 5432
+13:00:11    database: gobird
+13:00:11    schema: staging
+13:00:11    connect_timeout: 10
+13:00:11    role: None
+13:00:11    search_path: None
+13:00:11    keepalives_idle: 0
+13:00:11    sslmode: None
+13:00:11    sslcert: None
+13:00:11    sslkey: None
+13:00:11    sslrootcert: None
+13:00:11    application_name: dbt
+13:00:11    autocommit: False
+13:00:11    retries: 1
+13:00:11  Registered adapter: postgres=1.11.0
+13:00:11    Connection test: [OK connection ok]
+
+13:00:11  All checks passed!
+exit code 0
+
+Airflow admin login, POST /auth/token
+with the password in .env: HTTP 201 (201 means accepted)
+with a wrong password: HTTP 401 (401 means refused)

@@ -1,106 +1,110 @@
-# GoBird Travel: lab stack (Airflow 3 + dbt + PostgreSQL 16 + Mailpit)
+# GoBird nightly fare pipeline
 
-This folder is the plumbing so you can spend your hours on the pipeline.
+Every night this pipeline will take the booking files of two fare consolidators and give Rafiq three
+numbers each morning: average fare by airline, the most popular routes, and fares by season.
 
-| Service | What it is | Where |
+## Status
+
+| Phase | What it adds | State |
 |---|---|---|
-| `postgres` | PostgreSQL 16. Database `airflow` (Airflow metadata, ignore it) and database `gobird` (your warehouse, with empty `raw`, `staging`, `mart` schemas) | `localhost:${POSTGRES_PORT}` |
-| `airflow-apiserver` | Airflow 3.3.2 UI and REST API | http://localhost:8080 |
-| `airflow-scheduler`, `airflow-dag-processor`, `airflow-triggerer` | The rest of Airflow 3 (LocalExecutor, so no worker or Redis) | - |
-| `mailpit` | Local mail catcher: every alert the pipeline sends lands here, nothing leaves your machine | http://localhost:8025 |
-| `airflow-init` | Runs once: migrates the metadata DB and creates your admin user | - |
+| 0 | The stack runs, and Airflow and dbt both reach the database | done, [results](evidence/phase0/01_stack_and_logins.txt) |
+| 1 | Both files landed unchanged, and the data findings | not started |
+| 2 | One shared shape, tests and quarantine | not started |
+| 3 | The three numbers, the nightly schedule and alerts | not started |
+| 4 | Hourly files, a 10x file, a backfill and incident drills | not started |
+| 6 | Lineage pages, decision records and the morning page | not started |
+| 8 | Client memo and a run from a clean clone | not started |
 
-## What's in the folder
+## What you need
 
-- `docker-compose.yml`: the stack. It holds no passwords; everything secret comes from `.env`.
-- `Dockerfile`: `apache/airflow:3.3.2-python3.12` plus dbt-core 1.11.15 and dbt-postgres 1.11.0 in a **separate virtualenv**, `/opt/dbt-venv`.
-- `.env.example`: copy to `.env` and fill in.
-- `init-db.sql`: creates the `airflow` database and the `raw`, `staging`, `mart` schemas in `gobird`.
-- `data/`: the two consolidator files. Don't edit them.
+| Tool | Version used here |
+|---|---|
+| Docker Desktop | engine 29.10.1, Compose 5.8.1 |
+| Python, only to make the secrets | 3.15.2 |
+| Free disk space | about 5 GB for the images |
 
-## One-time setup
+These come with the images, so there is nothing to install: Airflow 3.3.2 on Python 3.12, dbt-core 1.11.15,
+dbt-postgres 1.11.0, PostgreSQL 16 and Mailpit 1.31.3.
 
-```bash
-cp .env.example .env        # fill in every blank value; never commit .env
+Tested on Windows 11. The Linux and macOS commands have not been run yet.
+
+## Set up, once
+
+1. Make your own `.env`. Git ignores it. Never commit it.
+
+   Windows PowerShell:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   Linux or macOS. On Linux the second line keeps the files Airflow writes in your name:
+
+   ```bash
+   cp .env.example .env
+   sed -i "s/^AIRFLOW_UID=.*/AIRFLOW_UID=$(id -u)/" .env
+   ```
+
+2. Open `.env` and fill in every blank. In `POSTGRES_USER` and `POSTGRES_PASSWORD` use only letters, digits,
+   `-` and `_`. They go inside a connection address, where a symbol such as `@` sends Airflow to the wrong
+   server. Set them before the first start, because the database keeps the login it was created with.
+
+   This makes a value for `AIRFLOW_JWT_SECRET` or `AIRFLOW_API_SECRET_KEY`. Run it once for each:
+
+   ```
+   python -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+
+   This makes `AIRFLOW_FERNET_KEY`:
+
+   ```
+   python -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"
+   ```
+
+3. If another program already uses port 5432, 8080 or 8025, change `POSTGRES_PORT`, `AIRFLOW_PORT` or
+   `MAILPIT_UI_PORT` in `.env`.
+
+## Start and check
+
 ```
-
-Generate the three secrets `.env` asks for (any machine with Python):
-
-```bash
-python -c "import secrets; print(secrets.token_urlsafe(32))"   # JWT secret, API secret key
-python -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"   # Fernet key
-```
-
-On Linux, also run `echo "AIRFLOW_UID=$(id -u)" >> .env` so files Airflow writes are yours.
-
-Then build and initialise, once:
-
-```bash
-docker compose build              # a few minutes the first time
-docker compose up airflow-init    # wait for "init complete", exit code 0
-```
-
-## Normal start-up
-
-```bash
 docker compose up -d
-docker compose ps                 # wait until every service shows (healthy)
+docker compose ps
 ```
 
-Airflow is slow to start: allow two to five minutes on a laptop before every
-service reports healthy. Log in at http://localhost:8080 with the admin user
-and password from `.env`. Open http://localhost:8025 to see alert emails.
+The first start also builds the image, which downloads more than 600 MB. Every service should then show
+`healthy`. On Windows, this does the same, waits for you and says so if a service crashes:
 
-Stop with `docker compose down`. `docker compose down -v` also deletes the
-database volume: you'll lose the warehouse and must run `airflow-init` again.
-
-## Where your work goes
-
-Create these folders next to `docker-compose.yml` (they are mounted into Airflow):
-
-- `dags/`: your DAG files -> `/opt/airflow/dags`
-- `dbt/`: your dbt project **and** `profiles.yml` -> `/opt/airflow/dbt` (`DBT_PROFILES_DIR` points here)
-- `data/` -> `/opt/airflow/data` (drop new consolidator files here)
-- `logs/`, `plugins/`: Airflow's own
-
-## Calling dbt from Airflow
-
-dbt lives in its own virtualenv so its dependencies never mix with Airflow's.
-Airflow doesn't import dbt; tasks run the `dbt` executable as a separate
-process. `dbt` on the PATH points to `/opt/dbt-venv/bin/dbt`:
-
-```python
-from airflow.providers.standard.operators.bash import BashOperator
-
-dbt_build = BashOperator(
-    task_id="dbt_build",
-    bash_command="dbt build --project-dir /opt/airflow/dbt",
-)
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start.ps1
 ```
 
-Your `profiles.yml` should read the connection from the environment, never from literals:
+Check that Airflow and dbt both reach the database:
 
-```yaml
-gobird:
-  target: dev
-  outputs:
-    dev:
-      type: postgres
-      host: "{{ env_var('GOBIRD_DB_HOST') }}"
-      port: "{{ env_var('GOBIRD_DB_PORT') | int }}"
-      dbname: "{{ env_var('GOBIRD_DB_NAME') }}"
-      user: "{{ env_var('GOBIRD_DB_USER') }}"
-      password: "{{ env_var('GOBIRD_DB_PASSWORD') }}"
-      schema: staging
-      threads: 4
+```
+docker compose exec airflow-scheduler airflow db check
+docker compose exec airflow-scheduler dbt debug --project-dir /opt/airflow/dbt
 ```
 
-To try dbt by hand: `docker compose exec airflow-scheduler dbt --version`.
+| Page | Address with the default ports |
+|---|---|
+| Airflow, with the admin login from `.env` | http://localhost:8080 |
+| Mailpit, where every alert email arrives | http://localhost:8025 |
 
-## Sending alerts
+Stop with `docker compose stop`. Adding `-v` to `docker compose down` deletes the warehouse.
 
-Airflow's SMTP settings and the `smtp_default` connection already point at
-Mailpit. Use the SMTP provider's `SmtpNotifier` (for example as
-`on_failure_callback`) or `EmailOperator` with `conn_id="smtp_default"`.
-`ALERT_TO` in `.env` is the address to send to. Check the current Airflow 3
-docs on notifiers for the exact arguments.
+## Known limits
+
+- `airflow-init` ends with "init complete" even if it could not reach the database. `docker compose ps` then
+  shows the Airflow services restarting. `start.ps1` checks for this and stops with a message.
+
+## Check for secrets before a commit
+
+```
+python tests/scan_secrets.py
+```
+
+It compares the staged files with the real values in `.env` and prints file names only.
+
+## Use of AI
+
+Claude Code wrote the first version of the code and documents here and ran the checks saved in `evidence/`, under the owner's direction.
