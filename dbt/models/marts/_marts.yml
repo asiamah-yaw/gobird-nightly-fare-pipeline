@@ -1,0 +1,123 @@
+version: 2
+
+models:
+  - name: fct_bookings
+    description: One row for each booking from either consolidator, cleaned. Every figure for Rafiq starts here.
+    columns:
+      - name: booking_ref
+        description: The booking reference. GB numbers come from consolidator A, FA numbers from B.
+        data_tests: [unique, not_null]
+      - name: source_system
+        description: Which consolidator sent the booking, consolidator_a or consolidator_b.
+        data_tests:
+          - accepted_values: {arguments: {values: [consolidator_a, consolidator_b]}}
+      - name: booking_date
+        description: The day the booking was made. Empty when it can be read two ways and nothing settles it.
+      - name: booking_date_status
+        description: How we know the booking date. CLEAR, INFERRED from other bookings, AMBIGUOUS or MISSING.
+        data_tests:
+          - accepted_values: {arguments: {values: [CLEAR, INFERRED, AMBIGUOUS, MISSING]}}
+      - name: departure_date
+        description: The day of travel. Empty when it can be read two ways and nothing settles it.
+      - name: departure_date_status
+        description: How we know the departure date. CLEAR, INFERRED, AMBIGUOUS or MISSING.
+        data_tests:
+          - accepted_values: {arguments: {values: [CLEAR, INFERRED, AMBIGUOUS, MISSING]}}
+      - name: return_date
+        description: The day of return, only when it has one possible reading. Empty for a one-way trip.
+      - name: airline_code
+        description: Two-letter airline code.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('airlines'), field: airline_code}
+              config: {severity: warn}
+      - name: origin_city
+        description: The city the trip starts from.
+      - name: destination_city
+        description: The city the trip goes to. Empty when the file did not say.
+      - name: route
+        description: Origin and destination together, for example Dhaka to Dubai.
+      - name: cabin_class
+        description: Economy, Premium Economy, Business or First. Often empty for consolidator B.
+      - name: passengers
+        description: Number of travellers. Empty when the file had a blank or a zero.
+      - name: currency
+        description: BDT or USD.
+      - name: base_fare
+        description: Fare before taxes and fees, as sent. Negative for a refund.
+      - name: taxes
+        description: Taxes, as sent.
+      - name: fees
+        description: Surcharges (A) or fees (B), as sent.
+      - name: total_fare
+        description: Total for the booking. If the total was blank, it is base fare plus taxes plus fees.
+      - name: fare_use
+        description: Whether the fare is in the average, or why not. In average, refund, other currency or no fare.
+        data_tests:
+          - accepted_values: {arguments: {values: [in average, refund, other currency, no fare]}}
+      - name: rows_received
+        description: How many raw rows carried this booking. More than 1 means it was sent again.
+      - name: sales_channel
+        description: Where the booking was sold, as sent.
+      - name: landing_id
+        description: The landing in raw.landing_log that this version came from.
+      - name: source_file
+        description: The file this version came from.
+      - name: line_number
+        description: The line of that file.
+      - name: loaded_at
+        description: When that file was loaded.
+
+  - name: quarantine
+    description: >
+      One row for each value we could not use, with the reason and the raw line. The booking stays in fct_bookings
+      and is left out only of the figure named here. A row leaves every figure only if its reference is unusable.
+    columns:
+      - name: landing_id
+        description: The landing in raw.landing_log.
+        data_tests: [not_null]
+      - name: source_file
+        description: The file the value came from.
+      - name: line_number
+        description: The line of that file.
+        data_tests: [not_null]
+      - name: source_system
+        description: Which consolidator sent it.
+      - name: booking_ref
+        description: The booking reference on that line.
+      - name: reason
+        description: Why the value could not be used.
+        data_tests: [not_null]
+      - name: value_sent
+        description: The text exactly as sent.
+      - name: left_out_of
+        description: The figure this row is left out of. "nothing" means it is only marked.
+        data_tests:
+          - accepted_values: {arguments: {values: [every figure, average fare, routes, seasons, nothing]}}
+
+unit_tests:
+  - name: the_right_copy_of_a_booking_wins
+    description: The latest file date wins, then the later landing, then the fullest row, then the later line.
+    model: fct_bookings
+    given:
+      - input: ref('int_bookings_dated')
+        rows:
+          # A late file with an older date does not replace a newer one.
+          - {booking_ref: GB000001, file_date: 2026-09-05, landing_id: 1, line_number: 2, total_fare_sent: 100, currency: BDT}
+          - {booking_ref: GB000001, file_date: 2026-09-04, landing_id: 9, line_number: 2, total_fare_sent: 999, currency: BDT}
+          # Same file date: the correction landed later.
+          - {booking_ref: GB000002, file_date: 2026-09-05, landing_id: 1, line_number: 3, total_fare_sent: 100, currency: BDT, passengers: 1}
+          - {booking_ref: GB000002, file_date: 2026-09-05, landing_id: 2, line_number: 3, total_fare_sent: 200, currency: BDT}
+          # Same file: the fuller row, even though it comes first.
+          - {booking_ref: GB000003, file_date: 2026-09-05, landing_id: 1, line_number: 4, total_fare_sent: -50, currency: BDT, passengers: 2}
+          - {booking_ref: GB000003, file_date: 2026-09-05, landing_id: 1, line_number: 5, total_fare_sent: -50, currency: BDT}
+          # A blank total is rebuilt. An unusable reference is not a booking.
+          - {booking_ref: FA-00004, file_date: 2026-09-05, landing_id: 2, line_number: 6, base_fare: 70, taxes: 20, fees: 10, currency: BDT}
+          - {booking_ref: '', file_date: 2026-09-05, landing_id: 2, line_number: 7, total_fare_sent: 5, currency: BDT}
+    expect:
+      rows:
+        - {booking_ref: GB000001, total_fare: 100, rows_received: 2, line_number: 2, fare_use: in average}
+        - {booking_ref: GB000002, total_fare: 200, rows_received: 2, line_number: 3, fare_use: in average}
+        - {booking_ref: GB000003, total_fare: -50, rows_received: 2, line_number: 4, fare_use: refund}
+        - {booking_ref: FA-00004, total_fare: 100, rows_received: 1, line_number: 6, fare_use: in average}

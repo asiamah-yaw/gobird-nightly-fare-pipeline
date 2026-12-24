@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Every file exactly as the consolidators sent it. All their columns are text.
+    schema: raw
+    tables:
+      - name: consolidator_a
+        description: Rows of fares_consolidator_a files. One row for each line in each file version.
+      - name: consolidator_b
+        description: Rows of fares_consolidator_b files. One row for each line in each file version.
+      - name: landing_log
+        description: One row for every file in every run, loaded, skipped or refused, with the reason.

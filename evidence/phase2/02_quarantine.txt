@@ -1,0 +1,24 @@
+Query: evidence/phase2/02_quarantine.sql
+Command: python evidence/run_queries.py phase2
+Date: 2026-12-24 14:44
+Run by: assisted run, owner to repeat
+
+Values we could not use
+                reason                 | left_out_of  | source_system  | rows | bookings 
+---------------------------------------+--------------+----------------+------+----------
+ no usable fare                        | average fare | consolidator_b |    3 |        3
+ number of passengers is blank or zero | nothing      | consolidator_a |   49 |       49
+ number of passengers is blank or zero | nothing      | consolidator_b |   17 |       17
+ return date is before the departure   | nothing      | consolidator_a |   40 |       40
+ total does not match its parts        | nothing      | consolidator_a |  342 |      340
+ no usable destination                 | routes       | consolidator_b |   60 |       60
+ booking date can be read two ways     | seasons      | consolidator_a |    1 |        1
+ departure date can be read two ways   | seasons      | consolidator_a | 1852 |     1846
+ departure date can be read two ways   | seasons      | consolidator_b |  273 |      254
+ departure date is blank or impossible | seasons      | consolidator_a |   40 |       40
+
+Rows with a value left out of a figure, as a share of each booking day (percent)
+ source_system  | days | normal_share | worst_day 
+----------------+------+--------------+-----------
+ consolidator_a |  432 |          3.1 |      10.9
+ consolidator_b |   13 |         12.3 |      18.3

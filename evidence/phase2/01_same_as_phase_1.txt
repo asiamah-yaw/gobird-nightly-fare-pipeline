@@ -1,0 +1,34 @@
+Query: evidence/phase2/01_same_as_phase_1.sql
+Command: python evidence/run_queries.py phase2
+Date: 2026-12-24 14:44
+Run by: assisted run, owner to repeat
+
+Where each booking goes in the average fare. Compare with evidence/phase1/12
+    fare_use    | bookings |   a   |  b   
+----------------+----------+-------+------
+ all bookings   |    63677 | 61146 | 2531
+ in average     |    63431 | 60901 | 2530
+ other currency |      150 |   150 |    0
+ refund         |       95 |    95 |    0
+ no fare        |        1 |     0 |    1
+
+Raw rows, and the rows counted inside the bookings
+ raw_rows | rows_in_bookings | bookings | without_destination 
+----------+------------------+----------+---------------------
+    64027 |            64027 |    63677 |                  58
+
+Average fare by airline in taka. Compare with evidence/phase1/11
+ airline_code | bookings | average_fare 
+--------------+----------+--------------
+ SQ           |     5311 |        55753
+ UL           |     5377 |        55451
+ EY           |     5108 |        55328
+ VQ           |     5360 |        55305
+ TG           |     5389 |        55125
+ EK           |     5286 |        54982
+ BS           |     5326 |        54718
+ AI           |     5186 |        54425
+ SV           |     5325 |        54413
+ MH           |     5251 |        54196
+ BG           |     5260 |        53889
+ QR           |     5252 |        53463

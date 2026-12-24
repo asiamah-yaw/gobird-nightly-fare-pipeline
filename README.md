@@ -9,7 +9,7 @@ numbers each morning: average fare by airline, the most popular routes, and fare
 |---|---|---|
 | 0 | The stack runs, and Airflow and dbt both reach the database | done, [results](evidence/phase0/01_stack_and_logins.txt) |
 | 1 | Both files landed unchanged, and the data findings | done, [tests](evidence/phase1/13_landing_tests.txt), [landing](evidence/phase1/14_landing_twice.txt), [findings](data_findings.md) |
-| 2 | One shared shape, tests and quarantine | not started |
+| 2 | One shared shape, tests and quarantine | done, [build](evidence/phase2/07_dbt_build.txt), [tests](evidence/phase2/08_all_tests.txt), [quarantine](evidence/phase2/02_quarantine.txt) |
 | 3 | The three numbers, the nightly schedule and alerts | not started |
 | 4 | Hourly files, a 10x file, a backfill and incident drills | not started |
 | 6 | Lineage pages, decision records and the morning page | not started |
@@ -105,7 +105,24 @@ A file name may be plain (`fares_consolidator_a.csv`), or end in a date (`_2026-
 (`_2026-09-06T14`). Any other name, an empty file or a changed layout is refused, and the reason is written to
 `raw.landing_log`. The good files still load.
 
-Run the tests. They use their own database and remove it afterwards:
+Clean the rows, count the bookings and run every data check:
+
+```
+docker compose exec airflow-scheduler dbt build --project-dir /opt/airflow/dbt
+```
+
+| Table | What it holds |
+|---|---|
+| `mart.fct_bookings` | One row for each booking, with the file and line it came from |
+| `mart.quarantine` | Every value we could not use, the reason, and the figure it is left out of |
+
+A booking with an unusable fare stays a booking. It is only left out of the average.
+[This example](evidence/phase2/04_trail_of_one_booking.txt) follows one from the raw line to the count.
+
+If a consolidator writes a city in a new way, a check warns. Add the spelling to `dbt/seeds/city_spellings.csv`.
+
+Run the tests. They use their own databases and remove them afterwards. One of them sends bad files through dbt to prove
+that the checks fail when they should:
 
 ```
 docker compose exec airflow-scheduler python -m unittest discover -s /opt/airflow/tests
@@ -116,10 +133,11 @@ docker compose exec airflow-scheduler python -m unittest discover -s /opt/airflo
 [data_findings.md](data_findings.md) lists every fault in both files, with its effect on Rafiq's numbers.
 The most dangerous one: file A mixes day-first and month-first dates, and guessing puts 2,461 rows in the wrong month
 ([result](evidence/phase1/04_two_way_dates.txt)).
-The queries behind it take about five minutes:
+The first set of queries takes about five minutes:
 
 ```
 python evidence/run_queries.py phase1
+python evidence/run_queries.py phase2
 ```
 
 ## Known limits

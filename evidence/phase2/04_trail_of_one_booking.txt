@@ -1,0 +1,27 @@
+Query: evidence/phase2/04_trail_of_one_booking.sql
+Command: python evidence/run_queries.py phase2
+Date: 2026-12-24 14:45
+Run by: assisted run, owner to repeat
+
+The booking we follow
+FA-90317
+The raw row, as sent
+   ref    | carrier | from | to  | fare_amount |  tax_amount  | fee_amount | grand_total |       _source_file       | _line_number 
+----------+---------+------+-----+-------------+--------------+------------+-------------+--------------------------+--------------
+ FA-90317 | UL      | DAC  | RUH | 39,717.63   | BDT 5,651.45 | 2,180.94   | 47,550.02   | fares_consolidator_b.csv |         2012
+ FA-90317 | UL      | DAC  | RUH | BDT --      | BDT 5,651.45 | 2,180.94   |             | fares_consolidator_b.csv |         2033
+
+Why the value could not be used
+       source_file        | line_number |     reason     | value_sent | left_out_of  
+--------------------------+-------------+----------------+------------+--------------
+ fares_consolidator_b.csv |        2033 | no usable fare | BDT --     | average fare
+
+The booking as we count it
+ booking_ref |      route      | total_fare |  fare_use  | rows_received | line_number 
+-------------+-----------------+------------+------------+---------------+-------------
+ FA-90317    | Dhaka to Riyadh |   47550.02 | in average |             2 |        2012
+
+The one booking with no fare at all: still a booking, still in the routes, not in the average
+ booking_ref |      route      | total_fare | fare_use | rows_received |       source_file        | line_number 
+-------------+-----------------+------------+----------+---------------+--------------------------+-------------
+ FA-92159    | Dhaka to Riyadh |     (null) | no fare  |             1 | fares_consolidator_b.csv |        1741

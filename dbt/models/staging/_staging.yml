@@ -1,0 +1,7 @@
+version: 2
+
+models:
+  - name: stg_consolidator_a
+    description: Consolidator A with the shared column names. The values are still the text we were sent.
+  - name: stg_consolidator_b
+    description: Consolidator B with the shared column names. The values are still the text we were sent.

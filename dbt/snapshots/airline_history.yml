@@ -1,0 +1,20 @@
+version: 2
+
+snapshots:
+  - name: airline_history
+    description: Every name an airline has had in our list, with the dates it was used.
+    relation: ref('airlines')
+    config:
+      schema: staging
+      unique_key: airline_code
+      strategy: check
+      check_cols: [airline_name]
+    columns:
+      - name: airline_code
+        description: Two-letter airline code.
+      - name: airline_name
+        description: The name during this period.
+      - name: dbt_valid_from
+        description: When we first saw this name.
+      - name: dbt_valid_to
+        description: When it was replaced. Empty for the name in use now.

@@ -1,0 +1,24 @@
+version: 2
+
+seeds:
+  - name: airlines
+    description: One line for each airline. We maintain this list. A changed name is kept as history in airline_history.
+    columns:
+      - name: airline_code
+        description: Two-letter airline code, the same in both files.
+        data_tests: [unique, not_null]
+      - name: airline_name
+        description: The name shown to Rafiq.
+        data_tests: [not_null]
+
+  - name: city_spellings
+    description: >
+      Every way the consolidators write a city, in small letters, with the one name we use.
+      After adding a spelling, run dbt with --full-refresh so that older bookings use it too.
+    columns:
+      - name: spelling
+        description: The text as sent, without spaces around it and in small letters. Airport codes are here too.
+        data_tests: [unique, not_null]
+      - name: city_name
+        description: The name shown to Rafiq.
+        data_tests: [not_null]

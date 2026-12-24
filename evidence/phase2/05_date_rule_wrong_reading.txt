@@ -1,0 +1,20 @@
+Query: evidence/phase2/05_date_rule_wrong_reading.sql
+Command: python evidence/run_queries.py phase2
+Date: 2026-12-24 14:50
+Run by: assisted run, owner to repeat
+
+File A: what the rule does with a hidden date (bookings)
+ hidden_dates | settled_right | settled_wrong | both_fit_left_unsettled | none_fits_left_unsettled 
+--------------+---------------+---------------+-------------------------+--------------------------
+        14953 |         14951 |             0 |                       0 |                        2
+
+File B: the same test. The limits are the first and last clear date of the file (bookings)
+ hidden_dates | settled_right | both_fit_left_unsettled 
+--------------+---------------+-------------------------
+           43 |            43 |                       0
+
+Departure dates: the same test with 1 to 120 days after a booking date we are sure of (bookings)
+ source_system  | hidden_dates | settled_right | both_fit_left_unsettled 
+----------------+--------------+---------------+-------------------------
+ consolidator_a |        13264 |         10039 |                    3225
+ consolidator_b |           26 |            20 |                       6

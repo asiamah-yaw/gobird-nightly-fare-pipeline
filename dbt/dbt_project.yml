@@ -28,3 +28,9 @@ models:
 seeds:
   gobird:
     +schema: staging
+
+vars:
+  longest_days_ahead: 120   # the longest gap between booking and departure in both files
+  # The most rows of one day's files that may have a value left out of a figure, in percent.
+  # The worst normal day was 10.9 for A and 18.3 for B (evidence/phase2/02_quarantine.txt).
+  quarantine_limit: {consolidator_a: 15, consolidator_b: 25}

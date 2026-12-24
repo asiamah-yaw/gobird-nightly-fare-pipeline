@@ -1,0 +1,23 @@
+Query: evidence/phase2/03_travel_dates.sql
+Command: python evidence/run_queries.py phase2
+Date: 2026-12-24 14:44
+Run by: assisted run, owner to repeat
+
+Days from booking to departure, only where both dates have one possible reading (rows)
+ source_system  | rows  | shortest | longest 
+----------------+-------+----------+---------
+ consolidator_a | 47388 |        1 |     120
+ consolidator_b |  1048 |        1 |     120
+
+How we know each departure date (bookings)
+ departure_date_status | bookings |   a   |  b   
+-----------------------+----------+-------+------
+ CLEAR                 |    55328 | 53665 | 1663
+ INFERRED              |     6210 |  5596 |  614
+ AMBIGUOUS             |     2100 |  1846 |  254
+ MISSING               |       39 |    39 |    0
+
+Bookings without a usable departure date
+ unknown | bookings | percent 
+---------+----------+---------
+    2139 |    63677 |     3.4

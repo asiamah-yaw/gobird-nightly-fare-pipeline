@@ -1,0 +1,75 @@
+version: 2
+
+models:
+  - name: int_booking_rows
+    description: Both consolidators in one shape, one row for each raw row, with each value read as a date, number or name.
+  - name: int_files
+    description: One row for each loaded file, with its date and the range of its clear booking dates.
+    columns:
+      - name: landing_id
+        data_tests: [unique, not_null]
+      - name: file_date
+        data_tests: [not_null]
+  - name: int_booking_number_dates
+    description: The lowest and highest booking number of consolidator A on each clear booking date.
+  - name: int_bookings_dated
+    description: One row for each raw row, with two-way dates settled where only one reading is possible.
+
+unit_tests:
+  - name: awkward_values_are_read_correctly
+    description: The odd ways the two files write dates, money, passengers and cities.
+    model: int_booking_rows
+    given:
+      - input: ref('city_spellings')
+        format: csv
+        rows: |
+          spelling,city_name
+          dacca,Dhaka
+          dac,Dhaka
+          dxb,Dubai
+      - input: ref('stg_consolidator_a')
+        rows:
+          - {booking_ref: GB1, booking_date_text: '13/04/2026', departure_date_text: '03/04/2026', return_date_text: '', total_fare_text: '-100574.74', passengers_text: one, origin_text: ' DACCA', currency_text: 'US$'}
+          - {booking_ref: GB2, booking_date_text: '04/13/2026', departure_date_text: '31/02/2026', return_date_text: '05/05/2026', total_fare_text: '0.76', passengers_text: '0', origin_text: Dhakka, currency_text: BDT}
+          - {booking_ref: GB3, booking_date_text: '01.02.26', departure_date_text: '29-Feb-2026', return_date_text: 'N/A', total_fare_text: '', passengers_text: '', origin_text: '', currency_text: usd}
+      - input: ref('stg_consolidator_b')
+        rows:
+          - {booking_ref: FA1, booking_date_text: '20260824', departure_date_text: '01-Sep-2026', return_date_text: '00/00/0000', total_fare_text: 'BDT 100,044.25', passengers_text: '1 adult', origin_text: DAC, currency_text: BDT}
+          - {booking_ref: FA2, booking_date_text: '09-01-2026', departure_date_text: '2026-09-02', return_date_text: '', total_fare_text: 'BDT 1,000/-', passengers_text: two, origin_text: XXX, currency_text: BDT}
+          - {booking_ref: FA3, booking_date_text: 'yesterday', departure_date_text: '', return_date_text: '', total_fare_text: 'BDT --', passengers_text: '6', origin_text: DXB, currency_text: BDT}
+    expect:
+      rows:
+        - {booking_ref: GB1, booking_date_clear: 2026-04-13, departure_day_first: 2026-04-03, departure_month_first: 2026-03-04, departure_date_clear: null, return_date_clear: null, total_fare_sent: -100574.74, passengers: 1, origin_city: Dhaka, currency: USD}
+        - {booking_ref: GB2, booking_date_clear: 2026-04-13, departure_day_first: null, departure_month_first: null, departure_date_clear: null, return_date_clear: 2026-05-05, total_fare_sent: 0.76, passengers: null, origin_city: null, currency: BDT}
+        - {booking_ref: GB3, booking_date_clear: 2026-02-01, departure_day_first: null, departure_month_first: null, departure_date_clear: null, return_date_clear: null, total_fare_sent: null, passengers: null, origin_city: null, currency: USD}
+        - {booking_ref: FA1, booking_date_clear: 2026-08-24, departure_day_first: 2026-09-01, departure_month_first: 2026-09-01, departure_date_clear: 2026-09-01, return_date_clear: null, total_fare_sent: 100044.25, passengers: 1, origin_city: Dhaka, currency: BDT}
+        - {booking_ref: FA2, booking_date_clear: null, departure_day_first: 2026-09-02, departure_month_first: 2026-09-02, departure_date_clear: 2026-09-02, return_date_clear: null, total_fare_sent: 1000, passengers: 2, origin_city: null, currency: BDT}
+        - {booking_ref: FA3, booking_date_clear: null, departure_day_first: null, departure_month_first: null, departure_date_clear: null, return_date_clear: null, total_fare_sent: null, passengers: 6, origin_city: Dubai, currency: BDT}
+
+  - name: two_way_dates_need_exactly_one_reading
+    description: A settled date must be the only one that fits. If both or none fit, it stays unknown.
+    model: int_bookings_dated
+    given:
+      - input: ref('int_booking_number_dates')
+        rows:
+          - {booking_date: 2026-04-01, lowest_ref: GB000010, highest_ref: GB000019}
+          - {booking_date: 2026-04-05, lowest_ref: GB000030, highest_ref: GB000039}
+      - input: ref('int_files')
+        rows:
+          - {landing_id: 1, source_system: consolidator_a, file_date: 2026-04-05}
+          - {landing_id: 2, source_system: consolidator_b, first_booking_date: 2026-08-24, last_booking_date: 2026-09-05, file_date: 2026-09-05}
+      - input: ref('int_booking_rows')
+        rows:
+          # Only 3 April lies between 1 and 5 April. Its departure can only be 10 May: 5 October is too far ahead.
+          - {source_system: consolidator_a, landing_id: 1, booking_ref: GB000020, booking_day_first: 2026-04-03, booking_month_first: 2026-03-04, departure_day_first: 2026-05-10, departure_month_first: 2026-10-05}
+          # Both departures are within 120 days, so neither is chosen.
+          - {source_system: consolidator_a, landing_id: 1, booking_ref: GB000031, booking_date_clear: 2026-04-05, booking_day_first: 2026-04-05, booking_month_first: 2026-04-05, departure_day_first: 2026-05-06, departure_month_first: 2026-06-05}
+          # No clear date comes before this number.
+          - {source_system: consolidator_a, landing_id: 1, booking_ref: GB000001, booking_day_first: 2026-03-02, booking_month_first: 2026-02-03}
+          - {source_system: consolidator_b, landing_id: 2, booking_ref: FA-00001, booking_day_first: 2026-01-09, booking_month_first: 2026-09-01}
+    expect:
+      rows:
+        - {booking_ref: GB000020, booking_date: 2026-04-03, booking_date_status: INFERRED, departure_date: 2026-05-10, departure_date_status: INFERRED}
+        - {booking_ref: GB000031, booking_date: 2026-04-05, booking_date_status: CLEAR, departure_date: null, departure_date_status: AMBIGUOUS}
+        - {booking_ref: GB000001, booking_date: null, booking_date_status: AMBIGUOUS, departure_date: null, departure_date_status: MISSING}
+        - {booking_ref: FA-00001, booking_date: 2026-09-01, booking_date_status: INFERRED, departure_date: null, departure_date_status: MISSING}

@@ -3,11 +3,13 @@
 > DRAFT TO REWRITE. The facts and numbers are checked. The wording has to become my own before I submit.
 
 I measured both files after they were loaded unchanged into PostgreSQL. Every number here comes from a saved
-query in [evidence/phase1](evidence/phase1), with its result beside it. The queries already read the files by the
-rules below. Phase 2 builds those rules into the pipeline. To run the queries again:
+query in [evidence/phase1](evidence/phase1), with its result beside it. The pipeline then
+reads the files with the same rules in dbt, and its answers [are the same](evidence/phase2/01_same_as_phase_1.txt).
+Results in [evidence/phase2](evidence/phase2) come from the tables dbt built. To run the queries again:
 
 ```
 python evidence/run_queries.py phase1
+python evidence/run_queries.py phase2
 ```
 
 The brief gives no figures of Rafiq's to compare with. So for each fault I show what the number becomes if the
@@ -27,6 +29,7 @@ fault is left alone, next to what it is when the file is read correctly.
 - The average fare is 54,757 taka. Each money fault moves it by less than 1 percent overall, so nobody
   would notice from the total that something is wrong.
 - The average is well above the middle booking, which is 40,870 taka. A few expensive bookings pull it up.
+- B looks 28 percent more expensive than A, but it is not. It sells more flights abroad. On the same routes, B is no dearer.
 - Some rows look wrong and are right. Refunds are negative on purpose, and an empty return date is a one-way trip.
 
 ## Reconciliation
@@ -72,6 +75,18 @@ Seasons: how the booking date was settled.
 | Two readings, not settled | 1 | 0 | 1 |
 | **Bookings** | **61,146** | **2,531** | **63,677** |
 
+The travel date matters too, because fares follow the day people fly. Source: [travel dates](evidence/phase2/03_travel_dates.txt)
+
+| | A | B | Both |
+|---|---|---|---|
+| Only one reading possible | 53,665 | 1,663 | 55,328 |
+| Two readings, settled by a rule | 5,596 | 614 | 6,210 |
+| Two readings, not settled | 1,846 | 254 | 2,100 |
+| Blank or impossible | 39 | 0 | 39 |
+| **Bookings** | **61,146** | **2,531** | **63,677** |
+
+So 2,139 bookings, 3.4 percent, have no known travel date.
+
 ## Findings ranked by risk
 
 I ranked them by how wrong Rafiq's number gets and how likely it is that nobody notices. A fault that gives an
@@ -87,7 +102,7 @@ error is less dangerous than one that gives a believable wrong number.
 | F-06 | Bookings sent twice | 350 | All three | No |
 | F-07 | Totals that do not match their parts | 342 | Fare | No |
 | F-08 | No destination | 60 | Routes | No |
-| F-09 | Base fare missing or zero, or total blank | 222 | Fare | No |
+| F-09 | Base fare missing or zero, or total blank, in B | 222 | Fare | No |
 | F-10 | Impossible or missing travel dates, passengers and cabin | see below | Detail only | No |
 
 ### F-01 Day-first and month-first dates in one column
@@ -111,9 +126,16 @@ checking whether the true one fits between its neighbours. It did for 53,955 out
 7,385 of the 7,386 two-way bookings in A. B's numbers are not in date order (97 breaks), so there I only
 use the first and last clear date in the file. That settles all 1,013. Settled dates are marked INFERRED.
 
+A rule that accepts the true date could still accept a wrong one. So I also took 14,953 dates in A that I am sure of, hid them, and
+offered the rule both readings. It chose right 14,951 times, wrong 0 times, and left 2 open.
+[Second test](evidence/phase2/05_date_rule_wrong_reading.txt)
+
+For travel dates I use the gap between booking and departure. Where both dates are clear, it is always 1 to 120 days. If
+only one reading fits that gap, I take it. If both fit, the date stays unknown.
+
 **Residual risk.** The order in A is a habit, not a promise. If they change how they number bookings, the rule gives wrong
-dates, so a test has to watch the order. One booking, GB400001, stays unsettled because nothing comes before it. Departure
-and return dates cannot be settled this way, so many of them stay unknown.
+dates, so a test has to watch the order. One booking, GB400001, stays unsettled because nothing comes before it. 2,100 travel
+dates that fit both ways stay unknown, and I do not try to settle return dates, because no figure uses them.
 
 ### F-02 One city, many spellings
 
@@ -198,7 +220,7 @@ differs, most often the total in B.
 
 **Effect on Rafiq's number.** The average rises by only 39 taka, but 350 bookings are counted twice.
 
-**What I did about it.** One row is kept for each booking: the later file, then the most complete row, then the later line. The raw
+**What I did about it.** One row is kept for each booking: the later file, then the fullest row, then the later line. The raw
 rows stay.
 
 **Residual risk.** A real correction that blanks a value would lose to an older, fuller row from the same file.
@@ -266,8 +288,8 @@ sent. After that one booking, FA-92159, has no fare. It still counts as a bookin
 | Passengers in words, such as `one` or `1 adult` | 21 | 21 |
 | Cabin blank | 260 (0.4 percent) | 1,321 (49.6 percent) |
 
-**Effect on Rafiq's number.** None of the three uses these columns today, except that seasons by travel date will need
-the departure date.
+**Effect on Rafiq's number.** The 39 bookings without a departure date are left out of the seasons. No figure uses the
+other columns.
 
 **What I did about it.** Words become numbers. Impossible values become unknown, with a reason. The booking stays.
 
@@ -281,6 +303,7 @@ the departure date.
 | 25,665 empty return dates in A and 1,064 in B | One-way trips. The share is almost the same in both files, 41.8 and 40.0 percent. | [missing](evidence/phase1/09_missing_and_impossible.txt) |
 | 1,370 totals in B that are up to 1 taka off | It fits rounding: B writes some amounts in whole taka. | [money](evidence/phase1/07_money.txt) |
 | Very high fares, up to 832,540 taka | I compared 60,384 bookings in A with others on the same route and in the same cabin. None is more than 4 standard deviations away. | [checks that passed](evidence/phase1/10_checks_that_passed.txt) |
+| B's average fare is 63,135 and A's is 49,332 over the same booking dates | B sells more flights abroad: 85.1 percent against 58.9. If A sold the same routes as B, A's average would be 66,017 and B's is 62,893. That is 4.7 percent lower, and small enough to be chance. | [why B looks dearer](evidence/phase2/06_why_b_is_dearer.txt) |
 | B has no airline name | It has the code, and both files use the same 12 codes. | [airline names](evidence/phase1/05_airline_names.txt) |
 
 I also looked for these faults and found none: a route that starts and ends in the same city, a departure before the
@@ -291,13 +314,11 @@ and the same trip sold in both files. [Checks that passed](evidence/phase1/10_ch
 
 1. **Is the total for one passenger or for the whole booking?** For economy in A the middle total is 36,491 taka for
    1 passenger and 34,731 for 6. It does not grow, so I cannot tell. I report the fare for each booking and do not divide it.
-2. **Why is B more expensive?** Over the same booking dates B averages 63,135 taka and A 49,332. The files do not
-   say why. As B grows, it will raise every average.
-3. **Do these airlines really fly inside Bangladesh?** 19,466 of 25,988 domestic bookings are on airlines that are not
+2. **Do these airlines really fly inside Bangladesh?** 19,466 of 25,988 domestic bookings are on airlines that are not
    Bangladeshi. It does not change how the numbers are worked out, but Rafiq should ask.
-4. **Which side is right when a total does not match its parts?** See F-07.
-5. **What does `BDT --` mean?** See F-09.
-6. **Did the consolidators send every booking?** No booking number is missing inside either file, but I cannot see bookings
+3. **Which side is right when a total does not match its parts?** See F-07.
+4. **What does `BDT --` mean?** See F-09.
+5. **Did the consolidators send every booking?** No booking number is missing inside either file, but I cannot see bookings
    they never numbered or sent.
-7. **Are the seasons complete?** A covers July 2025 to 5 September 2026, so there is one winter to look at and nothing to
+6. **Are the seasons complete?** A covers July 2025 to 5 September 2026, so there is one winter to look at and nothing to
    compare it with. B covers only 24 August to 5 September 2026.
