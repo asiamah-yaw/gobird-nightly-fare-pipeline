@@ -1,0 +1,47 @@
+Query: evidence/phase1/10_checks_that_passed.sql
+Command: python evidence/run_queries.py phase1
+Date: 2026-12-24 14:34
+Run by: assisted run, owner to repeat
+
+Counts that should be 0
+                    looked_for                    | found 
+--------------------------------------------------+-------
+ route starts and ends in the same city           |     0
+ clear departure before clear booking date        |     0
+ origin that matches no place                     |     0
+ blank airline code, currency or reference        |     0
+ airline name used with two different codes       |     0
+ booking date that is blank or impossible         |     0
+ tax or fee that cannot be read                   |     0
+ negative tax or fee                              |     0
+ copies of one booking with two real destinations |     0
+
+Is any booking in both files? Same airline, route and booking day, totals less than 1 taka apart
+ count 
+-------
+     0
+
+Fares more than 4 standard deviations from similar bookings (file A, same route and cabin, log scale)
+ compared | far_from_normal 
+----------+-----------------
+    60384 |               0
+
+Highest taka total in each file (bookings)
+ file |    max    
+------+-----------
+ A    | 832540.12
+ B    |    357357
+
+Does the total grow with the number of passengers? Economy, file A, BDT, no refunds (bookings)
+ passengers | bookings | median_total | average_total 
+------------+----------+--------------+---------------
+ 1          |    25387 |        36491 |         36866
+ 2          |    10483 |        36781 |         37069
+ 3          |     4392 |        35466 |         36301
+ 4          |     2603 |        36166 |         37155
+ 6          |      824 |        34731 |         35978
+
+Flights inside Bangladesh on airlines that are not Bangladeshi (bookings)
+ foreign_airline | all_domestic 
+-----------------+--------------
+           19466 |        25988

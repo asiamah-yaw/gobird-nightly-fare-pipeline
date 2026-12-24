@@ -1,0 +1,43 @@
+Query: evidence/phase1/11_effect_on_average_fare.sql
+Command: python evidence/run_queries.py phase1
+Date: 2026-12-24 14:32
+Run by: assisted run, owner to repeat
+
+Effect of each fault on the average fare (taka)
+                 scenario                  | bookings_averaged | average_fare | change | change_percent | biggest_change_for_one_airline_percent 
+-------------------------------------------+-------------------+--------------+--------+----------------+----------------------------------------
+ correct                                   |             63431 |        54757 |      0 |           0.00 |                                   0.00
+ file B left out                           |             60901 |        54409 |   -348 |          -0.64 |                                   1.43
+ B money read only when a plain number     |             61133 |        54457 |   -299 |          -0.55 |                                   1.24
+ refunds averaged in                       |             63526 |        54583 |   -173 |          -0.32 |                                   0.58
+ USD treated as taka                       |             63581 |        54629 |   -128 |          -0.23 |                                   0.37
+ wrong totals replaced by the sum of parts |             63431 |        54803 |     47 |           0.09 |                                   0.18
+ repeated rows counted                     |             63779 |        54795 |     39 |           0.07 |                                   0.23
+ blank totals left out                     |             63269 |        54733 |    -24 |          -0.04 |                                   0.15
+
+Average fare by airline read correctly, with each consolidator beside it (bookings, taka)
+ airline | bookings | average_fare | only_a | only_b | median 
+---------+----------+--------------+--------+--------+--------
+ SQ      |     5311 |        55753 |  55315 |  66187 |  41789
+ UL      |     5377 |        55451 |  55191 |  61500 |  39895
+ EY      |     5108 |        55328 |  55178 |  58954 |  40743
+ VQ      |     5360 |        55305 |  55018 |  62709 |  41741
+ TG      |     5389 |        55125 |  55145 |  54606 |  40883
+ EK      |     5286 |        54982 |  54518 |  65365 |  41517
+ BS      |     5326 |        54718 |  54405 |  62178 |  41140
+ AI      |     5186 |        54425 |  54103 |  61732 |  40720
+ SV      |     5325 |        54413 |  54120 |  61372 |  40538
+ MH      |     5251 |        54196 |  53422 |  71173 |  40623
+ BG      |     5260 |        53889 |  53610 |  62119 |  40826
+ QR      |     5252 |        53463 |  52838 |  68409 |  40445
+
+All airlines together
+ bookings | average_fare | median 
+----------+--------------+--------
+    63431 |        54757 |  40870
+
+The two consolidators over the same booking dates only (B covers less than two weeks)
+ file | bookings | average_fare | median 
+------+----------+--------------+--------
+ A    |     1498 |        49332 |  38564
+ B    |     2530 |        63135 |  51640

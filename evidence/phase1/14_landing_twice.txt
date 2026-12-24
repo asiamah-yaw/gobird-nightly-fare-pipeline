@@ -1,0 +1,20 @@
+Command: docker compose exec -T -w /opt/airflow/dags airflow-scheduler python -m gobird.landing --date 2026-09-05
+Date: 2026-12-24 14:34
+Machine: Windows 11, Docker Desktop, Python 3.12 in the Airflow container
+Run by: assisted run, owner to repeat
+
+Both files were already loaded, so this run must add nothing.
+
+skipped fares_consolidator_a.csv: 61366 rows. Same content as landing 1, so nothing was loaded.
+skipped fares_consolidator_b.csv: 2661 rows. Same content as landing 2, so nothing was loaded.
+
+The landing log. Every run leaves one line for each file.
+ landing_id |       source_file        | status  | row_count | content_hash |    logged_at     |                      reason                       
+------------+--------------------------+---------+-----------+--------------+------------------+---------------------------------------------------
+          1 | fares_consolidator_a.csv | loaded  |     61366 | 91f9f204f1d9 | 2026-12-24 14:17 | 
+          2 | fares_consolidator_b.csv | loaded  |      2661 | 5faaa54b9fc3 | 2026-12-24 14:17 | 
+          3 | fares_consolidator_a.csv | skipped |     61366 | 91f9f204f1d9 | 2026-12-24 14:17 | Same content as landing 1, so nothing was loaded.
+          4 | fares_consolidator_b.csv | skipped |      2661 | 5faaa54b9fc3 | 2026-12-24 14:17 | Same content as landing 2, so nothing was loaded.
+          5 | fares_consolidator_a.csv | skipped |     61366 | 91f9f204f1d9 | 2026-12-24 14:34 | Same content as landing 1, so nothing was loaded.
+          6 | fares_consolidator_b.csv | skipped |      2661 | 5faaa54b9fc3 | 2026-12-24 14:34 | Same content as landing 2, so nothing was loaded.
+

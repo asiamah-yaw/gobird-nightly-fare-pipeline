@@ -1,0 +1,64 @@
+Query: evidence/phase1/09_missing_and_impossible.sql
+Command: python evidence/run_queries.py phase1
+Date: 2026-12-24 14:34
+Run by: assisted run, owner to repeat
+
+Return dates before the departure date, where both are clear
+ file | return_text | rows 
+------+-------------+------
+ A    | 2025-06-01  |   37
+ A    | 01-Jun-2025 |    1
+
+Rows with a return date that can only be before the first booking date in the file
+ file | return_date | first_booking_date | rows 
+------+-------------+--------------------+------
+ A    | 2025-06-01  | 2025-07-01         |   43
+
+Passengers as written
+ file | passengers | count 
+------+------------+-------
+ A    | 1          | 35635
+ A    | 2          | 14629
+ A    | 3          |  6170
+ A    | 4          |  3674
+ A    | 6          |  1188
+ A    | (blank)    |    28
+ A    | one        |    21
+ A    | 0          |    21
+ B    | 1          |  1455
+ B    | 2          |   654
+ B    | 3          |   304
+ B    | 4          |   154
+ B    | 6          |    56
+ B    | two        |    11
+ B    | 1 adult    |    10
+ B    | 0          |     9
+ B    | (blank)    |     8
+
+Cabin as written
+ file |      cabin      | count | percent 
+------+-----------------+-------+---------
+ A    | Economy         | 44067 |    71.8
+ A    | Business        | 10437 |    17.0
+ A    | Premium Economy |  4781 |     7.8
+ A    | First           |  1821 |     3.0
+ A    | (blank)         |   260 |     0.4
+ B    | (blank)         |  1321 |    49.6
+ B    | Y               |   950 |    35.7
+ B    | J               |   243 |     9.1
+ B    | W               |   113 |     4.2
+ B    | F               |    34 |     1.3
+
+Departure dates that are blank or impossible
+ file | departure  | count 
+------+------------+-------
+ A    | N/A        |    15
+ A    | 00/00/0000 |    10
+ A    | 31/02/2026 |     8
+ A    | (blank)    |     7
+
+Blank return dates
+ file | rows  | blank_return | percent 
+------+-------+--------------+---------
+ A    | 61366 |        25665 |    41.8
+ B    |  2661 |         1064 |    40.0

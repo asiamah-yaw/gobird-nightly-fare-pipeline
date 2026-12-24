@@ -1,0 +1,40 @@
+Query: evidence/phase1/12_every_row_accounted_for.sql
+Command: python evidence/run_queries.py phase1
+Date: 2026-12-24 14:32
+Run by: assisted run, owner to repeat
+
+From rows to bookings
+ file | raw_rows | bookings | repeated_copies_set_aside 
+------+----------+----------+---------------------------
+ A    |    61366 |    61146 |                       220
+ B    |     2661 |     2531 |                       130
+ both |    64027 |    63677 |                       350
+
+Where each booking goes in the average fare
+         place         | bookings |   a   |  b   
+-----------------------+----------+-------+------
+ 1 in the average      |    63431 | 60901 | 2530
+ 2 refund              |       95 |    95 |    0
+ 3 other currency      |      150 |   150 |    0
+ 4 no fare on any copy |        1 |     0 |    1
+ all bookings          |    63677 | 61146 | 2531
+
+Where each booking goes in the routes count
+         place         | bookings |   a   |  b   
+-----------------------+----------+-------+------
+ 1 in the routes count |    63619 | 61146 | 2473
+ 2 no destination      |       58 |     0 |   58
+ all bookings          |    63677 | 61146 | 2531
+
+How the booking date of each booking was settled
+    status    | bookings |   a   |  b   
+--------------+----------+-------+------
+ AMBIGUOUS    |        1 |     1 |    0
+ CLEAR        |    55278 | 53760 | 1518
+ INFERRED     |     8398 |  7385 | 1013
+ all bookings |    63677 | 61146 | 2531
+
+Routes count two ways
+ each_booking_once | each_file_row_once 
+-------------------+--------------------
+             63619 |              63967

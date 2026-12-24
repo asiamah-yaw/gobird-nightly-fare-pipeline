@@ -1,0 +1,51 @@
+Query: evidence/phase1/05_airline_names.sql
+Command: python evidence/run_queries.py phase1
+Date: 2026-12-24 14:31
+Run by: assisted run, owner to repeat
+
+Spellings in file A against real airlines
+ code_spellings | codes | name_spellings | rows_with_untidy_code 
+----------------+-------+----------------+-----------------------
+             48 |    12 |             39 |                  6181
+
+Every name used for each code
+ airline | names |                                    spellings                                     
+---------+-------+----------------------------------------------------------------------------------
+ AI      |     3 | Air India | AirIndia | AIR INDIA
+ BG      |     4 | Biman | Biman Bangladesh | Biman Bangladesh Airlines | BIMAN BANGLADESH AIRLINES
+ BS      |     4 | US Bangla | US-Bangla | US-Bangla Airlines | USBANGLA AIRLINES
+ EK      |     3 | Emirates | EMIRATES | Emirates Airline
+ EY      |     3 | Etihad | Etihad Airways | ETIHAD AIRWAYS
+ MH      |     3 | Malaysia Airlines | MALAYSIA AIRLINES | Malaysian Airlines
+ QR      |     3 | Qatar | Qatar Airways | QATAR AIRWAYS
+ SQ      |     3 | Singapore Air | Singapore Airlines | SINGAPORE AIRLINES
+ SV      |     3 | Saudia | SAUDIA | Saudi Arabian Airlines
+ TG      |     3 | Thai | Thai Airways | THAI AIRWAYS
+ UL      |     3 | SriLankan | Sri Lankan Airlines | SriLankan Airlines
+ VQ      |     4 | Novoair | Novo Air | NovoAir | NOVOAIR
+
+Airline codes that only one of the two files has
+ count 
+-------
+     0
+
+File A average fare by spelling: lowest and highest line for the same airline (bookings, BDT, no refunds)
+ airline | lines_in_the_table | lowest_line | highest_line | gap_percent 
+---------+--------------------+-------------+--------------+-------------
+ MH      |                  3 |       50675 |        58037 |        14.5
+ VQ      |                  4 |       51896 |        57687 |        11.2
+ BG      |                  4 |       49442 |        54929 |        11.1
+ SQ      |                  3 |       54129 |        60143 |        11.1
+ AI      |                  3 |       53151 |        57222 |         7.7
+ BS      |                  4 |       53876 |        57379 |         6.5
+ EK      |                  3 |       52020 |        55381 |         6.5
+ EY      |                  3 |       54554 |        57104 |         4.7
+ TG      |                  3 |       53295 |        55583 |         4.3
+ SV      |                  3 |       53729 |        55988 |         4.2
+ QR      |                  3 |       51302 |        53149 |         3.6
+ UL      |                  3 |       54942 |        55537 |         1.1
+
+What is untidy about the codes in file A (rows)
+ with_spaces_around | not_all_capitals 
+--------------------+------------------
+               4104 |             2077

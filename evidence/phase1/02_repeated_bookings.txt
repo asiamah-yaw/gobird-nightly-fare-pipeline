@@ -1,0 +1,25 @@
+Query: evidence/phase1/02_repeated_bookings.sql
+Command: python evidence/run_queries.py phase1
+Date: 2026-12-24 14:28
+Run by: assisted run, owner to repeat
+
+Rows, bookings and extra copies
+ file | rows  | bookings | extra_copies 
+------+-------+----------+--------------
+ A    | 61366 |    61146 |          220
+ B    |  2661 |     2531 |          130
+
+What differs between the two copies of a repeated booking
+ file |           differs            | count 
+------+------------------------------+-------
+ A    | nothing, exact copy          |   218
+ A    | cabin                        |     1
+ A    | departure date               |     1
+ B    | nothing, exact copy          |   103
+ B    | total                        |    14
+ B    | passengers                   |     6
+ B    | base fare                    |     2
+ B    | destination                  |     2
+ B    | base fare, total             |     1
+ B    | destination, base fare       |     1
+ B    | passengers, base fare, total |     1

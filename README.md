@@ -8,7 +8,7 @@ numbers each morning: average fare by airline, the most popular routes, and fare
 | Phase | What it adds | State |
 |---|---|---|
 | 0 | The stack runs, and Airflow and dbt both reach the database | done, [results](evidence/phase0/01_stack_and_logins.txt) |
-| 1 | Both files landed unchanged, and the data findings | not started |
+| 1 | Both files landed unchanged, and the data findings | done, [tests](evidence/phase1/13_landing_tests.txt), [landing](evidence/phase1/14_landing_twice.txt), [findings](data_findings.md) |
 | 2 | One shared shape, tests and quarantine | not started |
 | 3 | The three numbers, the nightly schedule and alerts | not started |
 | 4 | Hourly files, a 10x file, a backfill and incident drills | not started |
@@ -91,6 +91,36 @@ docker compose exec airflow-scheduler dbt debug --project-dir /opt/airflow/dbt
 | Mailpit, where every alert email arrives | http://localhost:8025 |
 
 Stop with `docker compose stop`. Adding `-v` to `docker compose down` deletes the warehouse.
+
+## Load the files
+
+This loads every file in `data/` that belongs to one date, exactly as it arrived. A file without a date in its name
+belongs to every run. Running it again adds nothing, because the content is already there:
+
+```
+docker compose exec -w /opt/airflow/dags airflow-scheduler python -m gobird.landing --date 2026-09-05
+```
+
+A file name may be plain (`fares_consolidator_a.csv`), or end in a date (`_2026-09-06`) or a date and hour
+(`_2026-09-06T14`). Any other name, an empty file or a changed layout is refused, and the reason is written to
+`raw.landing_log`. The good files still load.
+
+Run the tests. They use their own database and remove it afterwards:
+
+```
+docker compose exec airflow-scheduler python -m unittest discover -s /opt/airflow/tests
+```
+
+## Data findings
+
+[data_findings.md](data_findings.md) lists every fault in both files, with its effect on Rafiq's numbers.
+The most dangerous one: file A mixes day-first and month-first dates, and guessing puts 2,461 rows in the wrong month
+([result](evidence/phase1/04_two_way_dates.txt)).
+The queries behind it take about five minutes:
+
+```
+python evidence/run_queries.py phase1
+```
 
 ## Known limits
 

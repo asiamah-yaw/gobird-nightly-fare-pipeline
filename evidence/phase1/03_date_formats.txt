@@ -1,0 +1,51 @@
+Query: evidence/phase1/03_date_formats.sql
+Command: python evidence/run_queries.py phase1
+Date: 2026-12-24 14:28
+Run by: assisted run, owner to repeat
+
+Every way a date is written (9 stands for any digit, x for any letter)
+ file |   field   | written_as  | count |   example   
+------+-----------+-------------+-------+-------------
+ A    | booking   | 9999-99-99  | 37990 | 2025-07-01
+ A    | booking   | 99/99/9999  | 20373 | 01/01/2026
+ A    | booking   | 99-xxx-9999 |  2380 | 01-Apr-2026
+ A    | booking   | 99.99.99    |   623 | 01.01.26
+ A    | departure | 9999-99-99  | 38142 | 2025-07-03
+ A    | departure | 99/99/9999  | 20087 | 00/00/0000
+ A    | departure | 99-xxx-9999 |  2499 | 01-Apr-2026
+ A    | departure | 99.99.99    |   616 | 01.01.26
+ A    | departure | x/x         |    15 | N/A
+ A    | departure | (blank)     |     7 | 
+ A    | return    | (blank)     | 25665 | 
+ A    | return    | 9999-99-99  | 22343 | 2025-06-01
+ A    | return    | 99/99/9999  | 11627 | 01/01/2026
+ A    | return    | 99-xxx-9999 |  1419 | 01-Apr-2026
+ A    | return    | 99.99.99    |   312 | 01.03.26
+ B    | booking   | 99-99-9999  |  2027 | 01-09-2026
+ B    | booking   | 99/99/9999  |   527 | 01/09/2026
+ B    | booking   | 99999999    |   107 | 20260824
+ B    | departure | 99-99-9999  |  2045 | 01-01-2027
+ B    | departure | 99/99/9999  |   504 | 01/01/2027
+ B    | departure | 99999999    |   112 | 20260902
+ B    | return    | 99-99-9999  |  1260 | 01-01-2027
+ B    | return    | (blank)     |  1064 | 
+ B    | return    | 99/99/9999  |   276 | 01/01/2027
+ B    | return    | 99999999    |    61 | 20260921
+
+Dates by number of possible readings. Impossible means it is filled in but is no real date
+ file |   field   | one_reading | two_readings | blank | impossible |      impossible_values      
+------+-----------+-------------+--------------+-------+------------+-----------------------------
+ A    | booking   |       53957 |         7409 |     0 |          0 | (null)
+ A    | departure |       53861 |         7465 |     7 |         33 | 00/00/0000, 31/02/2026, N/A
+ A    | return    |       31527 |         4174 | 25665 |          0 | (null)
+ B    | booking   |        1598 |         1063 |     0 |          0 | (null)
+ B    | departure |        1737 |          924 |     0 |          0 | (null)
+ B    | return    |        1026 |          571 |  1064 |          0 | (null)
+
+Dates that can only be day first, and dates that can only be month first
+ file | separator | only_day_first | only_month_first 
+------+-----------+----------------+------------------
+ A    | .         |            910 |                0
+ A    | /         |          20653 |            10571
+ B    | -         |           2819 |              349
+ B    | /         |            770 |                0

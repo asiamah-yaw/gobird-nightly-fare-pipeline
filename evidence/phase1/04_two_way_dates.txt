@@ -1,0 +1,95 @@
+Query: evidence/phase1/04_two_way_dates.sql
+Command: python evidence/run_queries.py phase1
+Date: 2026-12-24 14:30
+Run by: assisted run, owner to repeat
+
+Is the booking number in date order? Clear dates earlier than a clear date with a lower number (rows)
+ file | clear_dates | out_of_order 
+------+-------------+--------------
+ A    |       53957 |            0
+ B    |        1598 |           97
+
+Hide each clear date in file A and guess it from its neighbours (rows). How often does the true date fit?
+ hidden | true_date_fits 
+--------+----------------
+  53955 |          53955
+
+Result for the two-way booking dates, in rows and in bookings
+ file | booked_status | rows | bookings 
+------+---------------+------+----------
+ A    | AMBIGUOUS     |    1 |        1
+ A    | INFERRED      | 7408 |     7385
+ B    | INFERRED      | 1063 |     1013
+
+Of the settled ones, which reading was right? (rows)
+ file | right_reading | count 
+------+---------------+-------
+ A    | day first     |  4947
+ A    | month first   |  2461
+ B    | day first     |   962
+ B    | month first   |   101
+
+If every two-way date is read day first, how many go wrong? (rows)
+ file | rows  | wrong_date | wrong_month | after_the_last_real_date 
+------+-------+------------+-------------+--------------------------
+ A    | 61366 |       2461 |        2461 |                      400
+ B    |  2661 |        101 |         101 |                        0
+
+Bookings and average fare for each month: read correctly, and read day first
+  month  | bookings | bookings_day_first | change_percent | average_fare | average_fare_day_first 
+---------+----------+--------------------+----------------+--------------+------------------------
+ 2025-01 |   (null) |                 89 |         (null) |       (null) |                  63888
+ 2025-02 |   (null) |                 86 |         (null) |       (null) |                  56150
+ 2025-03 |   (null) |                 85 |         (null) |       (null) |                  55562
+ 2025-04 |   (null) |                 96 |         (null) |       (null) |                  52609
+ 2025-05 |   (null) |                 91 |         (null) |       (null) |                  58731
+ 2025-06 |   (null) |                 90 |         (null) |       (null) |                  46238
+ 2025-07 |     4808 |               4629 |           -3.7 |        49740 |                  49429
+ 2025-08 |     3726 |               3665 |           -1.6 |        49732 |                  50101
+ 2025-09 |     3547 |               3501 |           -1.3 |        58247 |                  58378
+ 2025-10 |     3492 |               3459 |           -0.9 |        55015 |                  55151
+ 2025-11 |     4046 |               3993 |           -1.3 |        57670 |                  57743
+ 2025-12 |     6165 |               6001 |           -2.7 |        61848 |                  61661
+ 2026-01 |     3770 |               3781 |            0.3 |        55102 |                  54701
+ 2026-02 |     3658 |               3677 |            0.5 |        60364 |                  60644
+ 2026-03 |     5778 |               5666 |           -1.9 |        59585 |                  59109
+ 2026-04 |     3569 |               3546 |           -0.6 |        52520 |                  52675
+ 2026-05 |     6578 |               6485 |           -1.4 |        52685 |                  52980
+ 2026-06 |     3759 |               3704 |           -1.5 |        48178 |                  48660
+ 2026-07 |     3794 |               3763 |           -0.8 |        47974 |                  48224
+ 2026-08 |     5108 |               5104 |           -0.1 |        52357 |                  52395
+ 2026-09 |     1632 |               1558 |           -4.5 |        59993 |                  58769
+ 2026-10 |   (null) |                121 |         (null) |       (null) |                  54334
+ 2026-11 |   (null) |                119 |         (null) |       (null) |                  57555
+ 2026-12 |   (null) |                122 |         (null) |       (null) |                  50026
+ (null)  |        1 |             (null) |         (null) |       177384 |                 (null)
+
+Two-way departure and return dates settled by one rule: not before the booking (rows)
+ file |   field   | two_way | settled 
+------+-----------+---------+---------
+ A    | departure |    7465 |    2968
+ B    | departure |     924 |     643
+ A    | return    |    4174 |    1535
+ B    | return    |     571 |     325
+
+Days from booking to departure, where both dates are clear (rows)
+ file | rows  | shortest | longest 
+------+-------+----------+---------
+ A    | 47388 |        1 |     120
+ B    |  1048 |        1 |     120
+
+The booking dates that stay unsettled, with the clear dates on each side
+ file |   ref    | booked_text |       could_mean        | clear_date_below | clear_date_above 
+------+----------+-------------+-------------------------+------------------+------------------
+ A    | GB400001 | 01/07/2025  | {2025-07-01,2025-01-07} | (null)           | 2025-07-01
+
+Phantom months: bookings that day-first reading puts before the first or after the last real booking month
+ before_the_first_month | after_the_last_month 
+------------------------+----------------------
+                    541 |                  364
+
+First and last clear booking date in each file
+ file |   first    |    last    
+------+------------+------------
+ A    | 2025-07-01 | 2026-09-05
+ B    | 2026-08-24 | 2026-09-05

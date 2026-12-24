@@ -1,0 +1,60 @@
+Query: evidence/phase1/07_money.sql
+Command: python evidence/run_queries.py phase1
+Date: 2026-12-24 14:31
+Run by: assisted run, owner to repeat
+
+How money is written (9 stands for any run of digits)
+ file | written_as | count  |    example     
+------+------------+--------+----------------
+ A    | 9.9        | 245274 | 0.76
+ A    | -9.9       |    190 | -100574.74
+ B    | BDT 9,9.9  |   4219 | BDT 100,044.20
+ B    | 9,9.9      |   2255 | 10,006.43
+ B    | BDT9       |   1520 | BDT100
+ B    | 9.9        |   1303 | 0.00
+ B    | BDT 9.9    |    548 | BDT 100.23
+ B    | BDT 9,9/-  |    516 | BDT 1,000/-
+ B    | (blank)    |    180 | 
+ B    | BDT 9/-    |     70 | BDT 100/-
+ B    | TBA        |     14 | TBA
+ B    | BDT --     |     10 | BDT --
+ B    | BDT 9      |      9 | BDT 0
+
+Rows of B with money that is not a plain number
+ rows | rows_not_plain | total_not_plain 
+------+----------------+-----------------
+ 2661 |           2660 |            2235
+
+Base fare that is a placeholder or zero in B (rows)
+ base_text | rows | total_also_blank 
+-----------+------+------------------
+ 0.00      |   12 |                0
+ BDT --    |   10 |                1
+ BDT 0     |    9 |                1
+ TBA       |   14 |                1
+
+Blank totals in B (rows)
+ blank_totals | can_be_rebuilt 
+--------------+----------------
+          180 |            177
+
+Bookings with no fare on any copy
+ file |   ref    | line | base_text | tax_text | fee_text | total_text 
+------+----------+------+-----------+----------+----------+------------
+ B    | FA-92159 | 1741 | TBA       | 8,362.08 | 1,136.32 | 
+
+Total against base + tax + fee, ordinary bookings (rows). Refunds are in query 08
+ file | rows  | equal | within_2_paisa | within_1_taka | within_2_taka | wrong 
+------+-------+-------+----------------+---------------+---------------+-------
+ A    | 61271 | 60878 |             51 |             0 |             0 |   342
+ B    |  2439 |  1014 |             52 |          1370 |             3 |     0
+
+The wrong totals: how far from their parts (rows)
+ file | rows | total_too_low | total_too_high | lowest_ratio | highest_ratio | sum_of_gaps 
+------+------+---------------+----------------+--------------+---------------+-------------
+ A    |  342 |           258 |             84 |         0.58 |          1.15 |    -2966720
+
+Bookings of B with an unusable base fare: is the total still there?
+ bookings | total_was_sent 
+----------+----------------
+       40 |             39

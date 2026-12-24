@@ -1,0 +1,32 @@
+Query: evidence/phase1/08_refunds_and_currency.sql
+Command: python evidence/run_queries.py phase1
+Date: 2026-12-24 14:31
+Run by: assisted run, owner to repeat
+
+Signs of base, tax, fee and total (rows)
+ file | base | tax | fee | total | count 
+------+------+-----+-----+-------+-------
+ A    |    1 |   1 |   1 |     1 | 61271
+ A    |   -1 |   1 |   1 |    -1 |    95
+ B    |    1 |   1 |   1 |     1 |  2439
+ B    |    0 |   1 |   1 |     1 |    20
+
+Negative rows: does the total equal the negative base, less tax and fee?
+ negative_rows | bookings | follow_the_rule | currencies | sum_of_totals 
+---------------+----------+-----------------+------------+---------------
+            95 |       95 |              95 | BDT        |      -5814656
+
+Currency as written
+ file | currency_text | rows  | bookings 
+------+---------------+-------+----------
+ A    | BDT           | 61216 |    60996
+ A    | USD           |    63 |       63
+ A    | US$           |    49 |       49
+ A    | usd           |    38 |       38
+ B    | BDT           |  2661 |     2531
+
+Size of the totals by currency (bookings, refunds left out)
+ currency | bookings | lowest  | median | average |  highest  
+----------+----------+---------+--------+---------+-----------
+ BDT      |    63431 | 2336.38 |  40870 |   54757 | 832540.12
+ USD      |      150 |   29.58 |    254 |     504 |   3011.69

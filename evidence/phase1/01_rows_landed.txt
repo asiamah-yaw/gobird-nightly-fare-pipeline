@@ -1,0 +1,21 @@
+Query: evidence/phase1/01_rows_landed.sql
+Command: python evidence/run_queries.py phase1
+Date: 2026-12-24 14:27
+Run by: assisted run, owner to repeat
+
+Rows in the file, as counted before loading, against rows in raw
+       source_file        | rows_in_file | rows_in_raw | difference 
+--------------------------+--------------+-------------+------------
+ fares_consolidator_a.csv |        61366 |       61366 |          0
+ fares_consolidator_b.csv |         2661 |        2661 |          0
+
+Booking numbers: lowest, highest, how many exist and how many are missing in between
+ file |   min    |   max    | bookings | missing_numbers 
+------+----------+----------+----------+-----------------
+ A    | GB400001 | GB461146 |    61146 |               0
+ B    | FA-90001 | FA-92531 |     2531 |               0
+
+Booking numbers used by both files
+ count 
+-------
+     0
