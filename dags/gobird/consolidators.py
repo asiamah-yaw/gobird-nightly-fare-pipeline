@@ -19,7 +19,7 @@ CONSOLIDATOR_A = Consolidator(
     file_stem="fares_consolidator_a",
     raw_table="raw.consolidator_a",
     key_column="booking_id",
-    key_pattern=r"GB\d{6}",
+    key_pattern=r"GB\d{6,12}",
     columns=(
         "booking_id", "booking_date", "airline_code", "airline_name",
         "origin_city", "destination_city", "depart_date", "return_date",
@@ -33,7 +33,7 @@ CONSOLIDATOR_B = Consolidator(
     file_stem="fares_consolidator_b",
     raw_table="raw.consolidator_b",
     key_column="ref",
-    key_pattern=r"FA-\d{5}",
+    key_pattern=r"FA-\d{5,12}",
     columns=(
         "ref", "txn_dt", "carrier", "from", "to", "out_date", "in_date",
         "class_of_service", "fare_amount", "tax_amount", "fee_amount",

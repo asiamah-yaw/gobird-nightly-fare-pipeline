@@ -1,7 +1,7 @@
 -- Every raw row, with its two-way dates settled where exactly one reading is possible.
 with two_way as (
     -- Each number once, because a repeated booking has the same neighbours.
-    select distinct source_system, booking_ref, landing_id
+    select distinct source_system, booking_ref, landing_id, {{ booking_number() }} as booking_number
     from {{ ref('int_booking_rows') }}
     where booking_day_first <> booking_month_first
 ),
@@ -12,10 +12,10 @@ limits as (
     select
         t.*,
         case when t.source_system = 'consolidator_a'
-            then (select max(n.booking_date) from {{ ref('int_booking_number_dates') }} as n where n.lowest_ref <= t.booking_ref)
+            then (select max(n.booking_date) from {{ ref('int_booking_number_dates') }} as n where n.lowest_number <= t.booking_number)
             else f.first_booking_date end as earliest,
         case when t.source_system = 'consolidator_a'
-            then (select min(n.booking_date) from {{ ref('int_booking_number_dates') }} as n where n.highest_ref >= t.booking_ref)
+            then (select min(n.booking_date) from {{ ref('int_booking_number_dates') }} as n where n.highest_number >= t.booking_number)
             else f.last_booking_date end as latest
     from two_way as t
     join {{ ref('int_files') }} as f using (landing_id)

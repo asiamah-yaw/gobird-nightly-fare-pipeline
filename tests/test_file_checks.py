@@ -32,6 +32,13 @@ class FileChecks(unittest.TestCase):
             path = ROOT / "data" / f"{consolidator.file_stem}.csv"
             self.assertEqual(check_file(path, consolidator).row_count, rows)
 
+    def test_longer_booking_numbers_pass(self):
+        """The numbers grow. File B will pass FA-99999 within weeks (evidence/phase3/04_number_growth.txt)."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "fares_consolidator_b.csv"
+            path.write_text(f"{HEADER}\n{ROW.replace('FA-90001', 'FA-100000')}\n")
+            self.assertEqual(check_file(path, CONSOLIDATOR_B).row_count, 1)
+
     def test_missing_file(self):
         self.refuse(None, "did not arrive")
 

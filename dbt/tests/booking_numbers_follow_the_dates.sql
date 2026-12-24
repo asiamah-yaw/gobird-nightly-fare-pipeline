@@ -2,7 +2,7 @@
 {{ config(severity='warn') }}
 select *
 from (
-    select booking_date, lowest_ref, max(highest_ref) over (order by booking_date rows between unbounded preceding and 1 preceding) as highest_ref_before
+    select booking_date, lowest_number, max(highest_number) over (order by booking_date rows between unbounded preceding and 1 preceding) as highest_number_before
     from {{ ref('int_booking_number_dates') }}
 ) as d
-where lowest_ref <= highest_ref_before
+where lowest_number <= highest_number_before

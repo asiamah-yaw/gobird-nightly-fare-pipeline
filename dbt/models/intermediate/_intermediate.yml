@@ -52,8 +52,8 @@ unit_tests:
     given:
       - input: ref('int_booking_number_dates')
         rows:
-          - {booking_date: 2026-04-01, lowest_ref: GB000010, highest_ref: GB000019}
-          - {booking_date: 2026-04-05, lowest_ref: GB000030, highest_ref: GB000039}
+          - {booking_date: 2026-04-01, lowest_number: 10, highest_number: 19}
+          - {booking_date: 2026-04-05, lowest_number: 30, highest_number: 39}
       - input: ref('int_files')
         rows:
           - {landing_id: 1, source_system: consolidator_a, file_date: 2026-04-05}
@@ -73,3 +73,21 @@ unit_tests:
         - {booking_ref: GB000031, booking_date: 2026-04-05, booking_date_status: CLEAR, departure_date: null, departure_date_status: AMBIGUOUS}
         - {booking_ref: GB000001, booking_date: null, booking_date_status: AMBIGUOUS, departure_date: null, departure_date_status: MISSING}
         - {booking_ref: FA-00001, booking_date: 2026-09-01, booking_date_status: INFERRED, departure_date: null, departure_date_status: MISSING}
+
+  - name: booking_numbers_are_compared_as_numbers
+    description: GB1000000 comes after GB999999, although it sorts before it as text.
+    model: int_bookings_dated
+    given:
+      - input: ref('int_booking_number_dates')
+        rows:
+          - {booking_date: 2027-04-01, lowest_number: 999990, highest_number: 999999}
+          - {booking_date: 2027-04-05, lowest_number: 1000010, highest_number: 1000019}
+      - input: ref('int_files')
+        rows:
+          - {landing_id: 1, source_system: consolidator_a, file_date: 2027-04-05}
+      - input: ref('int_booking_rows')
+        rows:
+          - {source_system: consolidator_a, landing_id: 1, booking_ref: GB1000000, booking_day_first: 2027-04-03, booking_month_first: 2027-03-04}
+    expect:
+      rows:
+        - {booking_ref: GB1000000, booking_date: 2027-04-03, booking_date_status: INFERRED}

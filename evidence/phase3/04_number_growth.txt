@@ -1,0 +1,10 @@
+Query: evidence/phase3/04_number_growth.sql
+Command: python evidence/run_queries.py phase3
+Date: 2026-12-24 16:09
+Run by: assisted run, owner to repeat
+
+Numbers used so far, and days until they need one more digit
+ source_system  | highest | old_limit | bookings_per_day | days_left | days_left_at_ten_times 
+----------------+---------+-----------+------------------+-----------+------------------------
+ consolidator_a |  461146 |    999999 |              142 |      3807 |                    380
+ consolidator_b |   92531 |     99999 |              195 |        38 |                      3
