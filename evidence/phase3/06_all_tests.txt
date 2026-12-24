@@ -1,0 +1,38 @@
+Command: docker compose exec airflow-scheduler python -m unittest discover -s /opt/airflow/tests -v
+Date: 2026-12-24 16:09
+Machine: Windows 11, Docker Desktop, Python 3.12 in the Airflow container
+Run by: assisted run, owner to repeat
+
+test_faults_are_caught (test_dbt_models.Faults.test_faults_are_caught) ... ok
+test_a_normal_run_gives_the_same_table_as_a_full_rebuild (test_dbt_models.NormalRuns.test_a_normal_run_gives_the_same_table_as_a_full_rebuild) ... ok
+test_binary_content (test_file_checks.FileChecks.test_binary_content) ... ok
+test_empty_file (test_file_checks.FileChecks.test_empty_file) ... ok
+test_file_cut_off (test_file_checks.FileChecks.test_file_cut_off) ... ok
+test_header_only (test_file_checks.FileChecks.test_header_only) ... ok
+test_longer_booking_numbers_pass (test_file_checks.FileChecks.test_longer_booking_numbers_pass)
+The numbers grow. File B will pass FA-99999 within weeks (evidence/phase3/04_number_growth.txt). ... ok
+test_missing_file (test_file_checks.FileChecks.test_missing_file) ... ok
+test_real_files_pass (test_file_checks.FileChecks.test_real_files_pass) ... ok
+test_renamed_column (test_file_checks.FileChecks.test_renamed_column) ... ok
+test_reordered_columns (test_file_checks.FileChecks.test_reordered_columns) ... ok
+test_rows_without_references (test_file_checks.FileChecks.test_rows_without_references) ... ok
+test_web_page_instead_of_csv (test_file_checks.FileChecks.test_web_page_instead_of_csv) ... ok
+test_accepted_names (test_landing.FileNames.test_accepted_names) ... ok
+test_other_names_are_unknown (test_landing.FileNames.test_other_names_are_unknown) ... ok
+test_a_crash_halfway_leaves_nothing_behind (test_landing.Landing.test_a_crash_halfway_leaves_nothing_behind) ... ok
+test_changed_file_is_added_as_a_new_version (test_landing.Landing.test_changed_file_is_added_as_a_new_version) ... ok
+test_changed_layout_is_refused_and_changes_nothing (test_landing.Landing.test_changed_layout_is_refused_and_changes_nothing) ... ok
+test_every_real_row_lands_exactly_as_sent (test_landing.Landing.test_every_real_row_lands_exactly_as_sent) ... ok
+test_good_file_lands_when_another_is_refused (test_landing.Landing.test_good_file_lands_when_another_is_refused) ... ok
+test_junk_file_is_refused_and_changes_nothing (test_landing.Landing.test_junk_file_is_refused_and_changes_nothing) ... ok
+test_missing_file_is_refused (test_landing.Landing.test_missing_file_is_refused) ... ok
+test_only_files_of_the_run_date_are_taken (test_landing.Landing.test_only_files_of_the_run_date_are_taken) ... ok
+test_raw_columns_are_the_file_columns_as_text (test_landing.Landing.test_raw_columns_are_the_file_columns_as_text) ... ok
+test_same_content_under_another_name_lands_once (test_landing.Landing.test_same_content_under_another_name_lands_once) ... ok
+test_same_file_twice_lands_once (test_landing.Landing.test_same_file_twice_lands_once) ... ok
+test_wrong_name_is_refused (test_landing.Landing.test_wrong_name_is_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 148.896s
+
+OK

@@ -1,0 +1,30 @@
+Command: the steps below, in a second copy of the stack with its own database
+Date: 2026-12-24 15:56
+Machine: Windows 11, Docker Desktop, 8 CPUs, 15.5 GB for Docker
+Run by: assisted run, owner to repeat
+
+A normal run against a full rebuild, on both real files.
+The two files were given an arrival time 10 days ago. Then one new file from B with 40 bookings arrived.
+
+
+1. First normal run after the new file. It looks back 3 days from the newest row it had, which was the first load.
+15:58:56  34 of 60 OK created sql incremental model mart.fct_bookings .................... [INSERT 0 63717 in 4.08s]
+15:59:03  Finished running 1 incremental model, 3 seeds, 1 snapshot, 8 table models, 40 data tests, 5 unit tests, 2 view models in 0 hours 0 minutes and 50.13 seconds (50.13s).
+15:59:03  Done. PASS=60 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=60
+bookings: 63717
+fingerprint of the whole table: 8242b9860314080bc55ce8112773885d
+
+2. Next normal run. The first load is now out of the window, so only new and unsettled bookings are read.
+15:59:55  39 of 60 OK created sql incremental model mart.fct_bookings .................... [INSERT 0 2141 in 1.88s]
+16:00:10  Finished running 1 incremental model, 3 seeds, 1 snapshot, 8 table models, 40 data tests, 5 unit tests, 2 view models in 0 hours 0 minutes and 54.82 seconds (54.82s).
+16:00:11  Done. PASS=60 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=60
+bookings: 63717
+fingerprint of the whole table: 8242b9860314080bc55ce8112773885d
+bookings with an unsettled date: 2101, plus the 40 new ones
+
+3. Full rebuild
+16:02:24  39 of 60 OK created sql incremental model mart.fct_bookings .................... [SELECT 63717 in 4.62s]
+16:02:38  Finished running 1 incremental model, 3 seeds, 1 snapshot, 8 table models, 40 data tests, 5 unit tests, 2 view models in 0 hours 1 minutes and 55.99 seconds (115.99s).
+16:02:41  Done. PASS=60 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=60
+bookings: 63717
+fingerprint of the whole table: 8242b9860314080bc55ce8112773885d

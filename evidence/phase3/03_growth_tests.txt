@@ -1,0 +1,97 @@
+Command: docker compose exec airflow-scheduler dbt --no-use-colors test --select test_type:unit --project-dir /opt/airflow/dbt
+Date: 2026-12-24 15:03
+Machine: Windows 11, Docker Desktop, Python 3.12 in the Airflow container
+Run by: assisted run, owner to repeat
+
+BEFORE the fix. The four weak spots, each shown by a test that fails.
+
+15:03:46  Running with dbt=1.11.15
+15:03:47  Registered adapter: postgres=1.11.0
+15:03:56  Found 11 models, 39 data tests, 3 seeds, 1 snapshot, 3 sources, 489 macros, 5 unit tests
+15:03:56  
+15:03:56  Concurrency: 4 threads (target='dev')
+15:03:56  
+15:03:57  1 of 5 START unit_test fct_bookings::the_right_copy_of_a_booking_wins .......... [RUN]
+15:03:57  2 of 5 START unit_test fct_bookings::two_consolidators_may_use_the_same_number . [RUN]
+15:03:57  4 of 5 START unit_test int_bookings_dated::booking_numbers_are_compared_as_numbers  [RUN]
+15:03:57  3 of 5 START unit_test int_booking_rows::awkward_values_are_read_correctly ..... [RUN]
+15:03:59  2 of 5 FAIL 1 fct_bookings::two_consolidators_may_use_the_same_number .......... [FAIL 1 in 2.35s]
+15:03:59  1 of 5 FAIL 1 fct_bookings::the_right_copy_of_a_booking_wins ................... [FAIL 1 in 2.36s]
+15:03:59  4 of 5 FAIL 1 int_bookings_dated::booking_numbers_are_compared_as_numbers ...... [FAIL 1 in 2.38s]
+15:03:59  5 of 5 START unit_test int_bookings_dated::two_way_dates_need_exactly_one_reading  [RUN]
+15:03:59  3 of 5 PASS int_booking_rows::awkward_values_are_read_correctly ................ [PASS in 2.64s]
+15:04:00  5 of 5 PASS int_bookings_dated::two_way_dates_need_exactly_one_reading ......... [PASS in 1.17s]
+15:04:00  
+15:04:00  Finished running 5 unit tests in 0 hours 0 minutes and 4.16 seconds (4.16s).
+15:04:01  
+15:04:01  Completed with 3 errors, 0 partial successes, and 0 warnings:
+15:04:01  
+15:04:01  Failure in unit_test two_consolidators_may_use_the_same_number (models/marts/_marts.yml)
+15:04:01    
+
+actual differs from expected:
+
+@@ ,source_system ,booking_ref,total_fare,rows_received
+---,consolidator_a,GB000001   ,Decimal('100')       ,1
+→  ,consolidator_b,GB000001   ,200       ,1→2
+
+
+15:04:01  
+15:04:01    compiled code at target/compiled/gobird/models/marts/_marts.yml/models/marts/two_consolidators_may_use_the_same_number.sql
+15:04:01  
+15:04:01  Failure in unit_test the_right_copy_of_a_booking_wins (models/marts/_marts.yml)
+15:04:01    
+
+actual differs from expected:
+
+@@ ,booking_ref,total_fare,rows_received,airline_name,line_number,fare_use
+   ,FA-00004   ,100       ,1            ,NULL        ,6          ,in average
+---,FA-100000  ,Decimal('90')        ,1            ,null        ,9          ,in average
+   ,GB000001   ,100       ,2            ,Emirates    ,2          ,in average
+...,...        ,...       ,...          ,...         ,...        ,...
+   ,GB000003   ,-50       ,2            ,NULL        ,4          ,refund
+→  ,GB000010   ,10        ,1            ,NULL        ,10         ,other currency→in average
+---,GB1000000  ,Decimal('80')        ,1            ,null        ,8          ,in average
+
+
+15:04:01  
+15:04:01    compiled code at target/compiled/gobird/models/marts/_marts.yml/models/marts/the_right_copy_of_a_booking_wins.sql
+15:04:01  
+15:04:01  Failure in unit_test booking_numbers_are_compared_as_numbers (models/intermediate/_intermediate.yml)
+15:04:01    
+
+actual differs from expected:
+
+@@,booking_ref,booking_date   ,booking_date_status
+→ ,GB1000000  ,2027-04-03→NULL,INFERRED→AMBIGUOUS
+
+
+15:04:01  
+15:04:01    compiled code at target/compiled/gobird/models/intermediate/_intermediate.yml/models/intermediate/booking_numbers_are_compared_as_numbers.sql
+15:04:01  
+15:04:01  Done. PASS=2 WARN=0 ERROR=3 SKIP=0 NO-OP=0 TOTAL=5
+
+AFTER the fix.
+
+15:05:34  Running with dbt=1.11.15
+15:05:35  Registered adapter: postgres=1.11.0
+15:05:37  Found 11 models, 40 data tests, 3 seeds, 1 snapshot, 3 sources, 490 macros, 5 unit tests
+15:05:37  
+15:05:37  Concurrency: 4 threads (target='dev')
+15:05:37  
+15:05:37  1 of 5 START unit_test fct_bookings::the_right_copy_of_a_booking_wins .......... [RUN]
+15:05:37  2 of 5 START unit_test fct_bookings::two_consolidators_may_use_the_same_number . [RUN]
+15:05:37  4 of 5 START unit_test int_bookings_dated::booking_numbers_are_compared_as_numbers  [RUN]
+15:05:37  3 of 5 START unit_test int_booking_rows::awkward_values_are_read_correctly ..... [RUN]
+15:05:39  1 of 5 PASS fct_bookings::the_right_copy_of_a_booking_wins ..................... [PASS in 1.79s]
+15:05:39  2 of 5 PASS fct_bookings::two_consolidators_may_use_the_same_number ............ [PASS in 1.79s]
+15:05:39  4 of 5 PASS int_bookings_dated::booking_numbers_are_compared_as_numbers ........ [PASS in 1.80s]
+15:05:39  5 of 5 START unit_test int_bookings_dated::two_way_dates_need_exactly_one_reading  [RUN]
+15:05:39  3 of 5 PASS int_booking_rows::awkward_values_are_read_correctly ................ [PASS in 2.00s]
+15:05:40  5 of 5 PASS int_bookings_dated::two_way_dates_need_exactly_one_reading ......... [PASS in 0.85s]
+15:05:40  
+15:05:40  Finished running 5 unit tests in 0 hours 0 minutes and 3.03 seconds (3.03s).
+15:05:40  
+15:05:40  Completed successfully
+15:05:40  
+15:05:40  Done. PASS=5 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=5

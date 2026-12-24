@@ -1,0 +1,126 @@
+Command: the cases below, in a second copy of the stack with its own database and Mailpit
+Date: 2026-12-24 16:09
+Machine: Windows 11, Docker Desktop, Python 3.12 in the Airflow container
+Run by: assisted run, owner to repeat
+
+Every email as it arrived in Mailpit.
+
+==========================================================================================
+1a. Stale source, first sign: the newest row of B is made 30 hours old
+Run stale_warning_check ended as: success
+Steps: build_tables success, check_file_names success, check_freshness success, land_consolidator_a success, land_consolidator_b success, mark_run_as_failed skipped
+Emails in Mailpit: 1
+
+--- 2026-12-24T15:45:23 UTC  [GoBird fares] Warning: check the data
+What broke:
+STALE SOURCE raw.consolidator_b: the newest row arrived 30 hours ago (warn).
+
+Look here first:
+The tables were built. Look at the first line above today, before it becomes a wrong number.
+
+==========================================================================================
+1b. Stale source, serious: the newest row of B is made 60 hours old
+Run stale_error_check ended as: failed
+Steps: build_tables success, check_file_names success, check_freshness failed, land_consolidator_a success, land_consolidator_b success, mark_run_as_failed failed
+Emails in Mailpit: 1
+
+--- 2026-12-24T15:47:09 UTC  [GoBird fares] FAILED: check_freshness
+What broke:
+STALE SOURCE raw.consolidator_b: the newest row arrived 60 hours ago (error).
+
+Which run:
+stale_error_check, try 1
+
+Look here first:
+The consolidator may have sent nothing, or the same file again. Compare the file with raw.landing_log, then call them.
+
+Task log:
+http://localhost:8180/dags/nightly_fares/runs/stale_error_check/tasks/check_freshness?try_number=1
+
+==========================================================================================
+2. Failed task: a web page instead of B's file, and a file with a name we do not know
+Run junk_file_check ended as: failed
+Steps: build_tables success, check_file_names failed, check_freshness success, land_consolidator_a success, land_consolidator_b failed, mark_run_as_failed failed
+Emails in Mailpit: 2
+
+--- 2026-12-24T15:48:10 UTC  [GoBird fares] FAILED: check_file_names
+What broke:
+fares_consolidator_a3-12-2026.csv: the file name is not one we know, so it was not loaded.
+
+Which run:
+junk_file_check, try 1
+
+Look here first:
+Rename the file to the agreed form, or take it out of the data folder. Then clear this task.
+
+Task log:
+http://localhost:8180/dags/nightly_fares/runs/junk_file_check/tasks/check_file_names?try_number=1
+
+--- 2026-12-24T15:48:10 UTC  [GoBird fares] FAILED: land_consolidator_b
+What broke:
+fares_consolidator_b_2026-12-23.csv: the column layout changed. Missing: ['ref', 'txn_dt', 'carrier', 'from', 'to', 'out_date', 'in_date', 'class_of_service', 'fare_amount', 'tax_amount', 'fee_amount', 'grand_total', 'ccy', 'pax', 'source']. Unexpected: ['<html><body>502 Bad Gateway</body></html>'].
+
+Which run:
+junk_file_check, try 1
+
+Look here first:
+Each file has its own step, so this one does not stop the other. Files we refused are in raw.landing_log. If the file is late, put it in the data folder and clear this task. If it is broken, ask the consolidator to send it again.
+
+Task log:
+http://localhost:8180/dags/nightly_fares/runs/junk_file_check/tasks/land_consolidator_b?try_number=1
+
+==========================================================================================
+3. Failing data test: B sends 40 bookings with a travel date in a new format
+Run new_date_format_check ended as: failed
+Steps: build_tables failed, check_file_names success, check_freshness success, land_consolidator_a success, land_consolidator_b success, mark_run_as_failed failed
+Emails in Mailpit: 1
+
+--- 2026-12-24T15:50:26 UTC  [GoBird fares] FAILED: build_tables
+What broke:
+FAIL test quarantine_has_not_jumped, broken by:
+  source_system consolidator_b, file_date 2026-12-23, rows_received 40, bad_rows 40
+  All of them: select * from "gobird"."test_failures"."quarantine_has_not_jumped"
+
+Which run:
+new_date_format_check, try 1
+
+Look here first:
+Start with the first line above. A failed test names the rule that broke. The rows behind it are in mart.quarantine. Tables that depend on it still show the last good night.
+
+Task log:
+http://localhost:8180/dags/nightly_fares/runs/new_date_format_check/tasks/build_tables?try_number=1
+
+The 40 bookings are kept, also those with a longer number (FA-100000 and up):
+ bookings |    min    |   max    | with_travel_date
+----------+-----------+----------+------------------
+       40 | FA-100000 | FA-99999 |                0
+
+
+
+==========================================================================================
+4. B sends the same file again with the dates put right: no one has to clean up
+Run corrected_file_check ended as: success
+Steps: build_tables success, check_file_names success, check_freshness success, land_consolidator_a success, land_consolidator_b success, mark_run_as_failed skipped
+Emails in Mailpit: 1
+
+--- 2026-12-24T15:51:52 UTC  [GoBird fares] Warning: check the data
+What broke:
+WARN test season_list_covers_the_travel_dates, broken by:
+  last_travel_day 2027-01-20, list_ends_on 2027-01-05
+  All of them: select * from "gobird"."test_failures"."season_list_covers_the_travel_dates"
+
+Look here first:
+The tables were built. Look at the first line above today, before it becomes a wrong number.
+ bookings | with_travel_date | copies
+----------+------------------+--------
+       30 |               30 |      2
+
+
+What was written in the landing log:
+             source_file             | status  | row_count |                                                                                                                                                    reason
+-------------------------------------+---------+-----------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ fares_consolidator_a3-12-2026.csv   | refused |           | fares_consolidator_a3-12-2026.csv: the file name is not one we know, so it was not loaded.
+ fares_consolidator_b_2026-12-23.csv | refused |           | fares_consolidator_b_2026-12-23.csv: the column layout changed. Missing: ['ref', 'txn_dt', 'carrier', 'from', 'to', 'out_date', 'in_date', 'class_of_service', 'fare_amount', 'tax_amount', 'fee_amount', 'grand_total', 'ccy', 'pax', 'source']. Unexpected: ['<html><body>502 Bad Gateway</body></html>'].
+ fares_consolidator_b_2026-12-23.csv | loaded  |        40 |
+ fares_consolidator_b_2026-12-23.csv | loaded  |        40 |
+

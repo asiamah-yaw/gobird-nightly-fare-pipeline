@@ -1,0 +1,28 @@
+Command: airflow dags details, list-runs and tasks states-for-dag-run, for nightly_fares
+Date: 2026-12-24 16:07
+Machine: Windows 11, Docker Desktop, Python 3.12 in the Airflow container
+Run by: assisted run, owner to repeat
+
+The nightly run. scheduled__... started by itself when the pipeline was switched on. check_phase_3 was started by hand.
+
+dag_id                           nightly_fares
+is_paused                        False
+timetable_summary                0 2 * * *
+max_active_runs                  1
+next_dagrun_data_interval_start  2026-12-23 20:00:00+00:00
+next_dagrun_run_after            2026-12-24 20:00:00+00:00
+
+dag_id         run_id                                state    run_after                         logical_date               start_date                        end_date
+nightly_fares  check_phase_3                         success  2026-12-24T16:03:30.092249+00:00                             2026-12-24T16:03:31.090232+00:00  2026-12-24T16:06:52.796965+00:00
+nightly_fares  scheduled__2026-12-23T20:00:00+00:00  success  2026-12-23T20:00:00+00:00         2026-12-22T20:00:00+00:00  2026-12-24T14:57:57.367658+00:00  2026-12-24T14:58:41.565653+00:00
+
+dag_id         logical_date    task_id              state    start_date                        end_date
+nightly_fares                  build_tables         success  2026-12-24T16:04:19.557138+00:00  2026-12-24T16:06:50.560416+00:00
+nightly_fares                  mark_run_as_failed   skipped  2026-12-24T16:06:51.537610+00:00  2026-12-24T16:06:51.537610+00:00
+nightly_fares                  land_consolidator_b  success  2026-12-24T16:03:33.006639+00:00  2026-12-24T16:04:07.601999+00:00
+nightly_fares                  check_file_names     success  2026-12-24T16:03:32.932572+00:00  2026-12-24T16:04:08.955980+00:00
+nightly_fares                  land_consolidator_a  success  2026-12-24T16:03:32.984245+00:00  2026-12-24T16:04:16.974649+00:00
+nightly_fares                  check_freshness      success  2026-12-24T16:04:19.533586+00:00  2026-12-24T16:04:50.990314+00:00
+
+Import errors:
+No data found

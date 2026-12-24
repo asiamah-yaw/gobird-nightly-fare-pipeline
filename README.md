@@ -1,6 +1,6 @@
 # GoBird nightly fare pipeline
 
-Every night this pipeline will take the booking files of two fare consolidators and give Rafiq three
+Every night this pipeline takes the booking files of two fare consolidators and gives Rafiq three
 numbers each morning: average fare by airline, the most popular routes, and fares by season.
 
 ## Status
@@ -10,7 +10,7 @@ numbers each morning: average fare by airline, the most popular routes, and fare
 | 0 | The stack runs, and Airflow and dbt both reach the database | done, [results](evidence/phase0/01_stack_and_logins.txt) |
 | 1 | Both files landed unchanged, and the data findings | done, [tests](evidence/phase1/13_landing_tests.txt), [landing](evidence/phase1/14_landing_twice.txt), [findings](data_findings.md) |
 | 2 | One shared shape, tests and quarantine | done, [build](evidence/phase2/07_dbt_build.txt), [tests](evidence/phase2/08_all_tests.txt), [quarantine](evidence/phase2/02_quarantine.txt) |
-| 3 | The three numbers, the nightly schedule and alerts | not started |
+| 3 | The three numbers, the nightly schedule and alerts | done, [numbers](evidence/phase3/02_three_figures.txt), [nightly run](evidence/phase3/08_nightly_run.txt), [alert emails](evidence/phase3/05_alert_emails.txt), [tests](evidence/phase3/06_all_tests.txt) |
 | 4 | Hourly files, a 10x file, a backfill and incident drills | not started |
 | 6 | Lineage pages, decision records and the morning page | not started |
 | 8 | Client memo and a run from a clean clone | not started |
@@ -92,7 +92,38 @@ docker compose exec airflow-scheduler dbt debug --project-dir /opt/airflow/dbt
 
 Stop with `docker compose stop`. Adding `-v` to `docker compose down` deletes the warehouse.
 
-## Load the files
+## The nightly run
+
+`nightly_fares` switches itself on. It runs at 02:00 in Dhaka for the day that just ended: it loads both files, checks that new
+rows arrived, cleans everything and builds the tables. To run it now, for yesterday's files:
+
+```
+docker compose exec airflow-scheduler airflow dags trigger nightly_fares
+```
+
+| Table | What Rafiq gets |
+|---|---|
+| `mart.average_fare_by_airline` | Average fare of a booking for each airline, together and for each consolidator |
+| `mart.popular_routes` | Routes from the most to the least booked |
+| `mart.fares_by_season` | Fares in the Eid and winter weeks against ordinary days, by the day of travel |
+
+A normal run works out only new, changed and unsettled bookings again. On Fridays it works out every booking. Do that by
+hand after changing a rule, a spelling or a column:
+
+```
+docker compose exec airflow-scheduler airflow dags trigger nightly_fares --conf '{"full_rebuild": true}'
+```
+
+In Windows PowerShell 5.1, write the last part as `'{\"full_rebuild\": true}'`.
+
+An email goes to Mailpit when a step fails, when a data check fails or warns, and when a file has brought no new rows for
+26 hours. After 50 hours the run fails as well. Each email says what broke and where to look first.
+One bad file does not stop the other, but the run is marked as failed.
+
+When the government announces the next Eid, add it to `dbt/seeds/seasons.csv`. A check warns when people book trips after the
+last season on the list.
+
+## Load the files by hand
 
 This loads every file in `data/` that belongs to one date, exactly as it arrived. A file without a date in its name
 belongs to every run. Running it again adds nothing, because the content is already there:
@@ -138,9 +169,14 @@ The first set of queries takes about five minutes:
 ```
 python evidence/run_queries.py phase1
 python evidence/run_queries.py phase2
+python evidence/run_queries.py phase3
 ```
 
 ## Known limits
+
+- The pipeline cannot send an email when the computer or the Airflow scheduler is off. If no new run shows in Airflow in the
+  morning, look there first.
+- The two course files never change. So 26 hours after the first load, the check for new rows starts to warn. That is correct.
 
 - `airflow-init` ends with "init complete" even if it could not reach the database. `docker compose ps` then
   shows the Airflow services restarting. `start.ps1` checks for this and stops with a message.

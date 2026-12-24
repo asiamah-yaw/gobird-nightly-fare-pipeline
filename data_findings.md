@@ -5,11 +5,12 @@
 I measured both files after they were loaded unchanged into PostgreSQL. Every number here comes from a saved
 query in [evidence/phase1](evidence/phase1), with its result beside it. The pipeline then
 reads the files with the same rules in dbt, and its answers [are the same](evidence/phase2/01_same_as_phase_1.txt).
-Results in [evidence/phase2](evidence/phase2) come from the tables dbt built. To run the queries again:
+Results in [evidence/phase2](evidence/phase2) and [evidence/phase3](evidence/phase3) come from the tables dbt built. To run the queries again:
 
 ```
 python evidence/run_queries.py phase1
 python evidence/run_queries.py phase2
+python evidence/run_queries.py phase3
 ```
 
 The brief gives no figures of Rafiq's to compare with. So for each fault I show what the number becomes if the
@@ -30,6 +31,8 @@ fault is left alone, next to what it is when the file is read correctly.
   would notice from the total that something is wrong.
 - The average is well above the middle booking, which is 40,870 taka. A few expensive bookings pull it up.
 - B looks 28 percent more expensive than A, but it is not. It sells more flights abroad. On the same routes, B is no dearer.
+- Fares follow the day people fly, not the day they book. In the two Eid seasons the average is 82.4 and 90.9 percent above ordinary
+  days, and in winter 74.0 percent. [Fares by season](evidence/phase3/02_three_figures.txt)
 - Some rows look wrong and are right. Refunds are negative on purpose, and an empty return date is a one-way trip.
 
 ## Reconciliation
@@ -310,6 +313,14 @@ I also looked for these faults and found none: a route that starts and ends in t
 booking date where both are clear, a booking number missing from the sequence, a booking number in both files, a negative tax,
 and the same trip sold in both files. [Checks that passed](evidence/phase1/10_checks_that_passed.txt)
 
+## What breaks as volume grows
+
+**Longer booking numbers.** Today every number in A has 6 digits and every number in B has 5. My first checks demanded exactly that.
+B is at FA-92531 and uses about 195 numbers a day, so it would pass FA-99999 in 38 days. With ten times the volume that is 3 days.
+A has 3,807 days, or 380. After that my checks would have refused B's whole file. I changed the checks to accept longer numbers and to
+compare them as numbers, because as text GB1000000 comes before GB999999.
+[How fast the numbers grow](evidence/phase3/04_number_growth.txt), [tests before and after](evidence/phase3/03_growth_tests.txt)
+
 ## Could not verify
 
 1. **Is the total for one passenger or for the whole booking?** For economy in A the middle total is 36,491 taka for
@@ -320,5 +331,9 @@ and the same trip sold in both files. [Checks that passed](evidence/phase1/10_ch
 4. **What does `BDT --` mean?** See F-09.
 5. **Did the consolidators send every booking?** No booking number is missing inside either file, but I cannot see bookings
    they never numbered or sent.
-6. **Are the seasons complete?** A covers July 2025 to 5 September 2026, so there is one winter to look at and nothing to
-   compare it with. B covers only 24 August to 5 September 2026.
+6. **Are the seasons complete?** A covers July 2025 to 5 September 2026, so I see one winter and one of each Eid, and have nothing to
+   compare them with. People have only begun to book the winter of 2026-27: 492 bookings against 3,046 the year before. B covers only 24 August to
+   5 September 2026 and its trips start on 26 August, so it says nothing about Eid. [Season dates](evidence/phase3/01_season_dates.txt)
+7. **When does Rafiq's winter season start and end?** The Eid days come from the
+   [government list for 2026](https://thedailystar.net/news/bangladesh/news/govt-announces-official-list-public-holidays-2026-4031596).
+   I found no official winter holiday. I took 15 December to 5 January, because those are the days when fares were high. Rafiq should confirm it.
