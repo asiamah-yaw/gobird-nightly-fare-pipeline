@@ -1,0 +1,64 @@
+"""Run dbt and turn its results into something a person can act on."""
+import json
+import logging
+import subprocess
+from contextlib import closing
+
+from . import alerts, settings
+
+log = logging.getLogger(__name__)
+
+
+class DbtFailed(Exception):
+    """dbt finished, and a model, a test or a source has a problem. Trying again will not help."""
+
+
+def run(*command, results_file="run_results.json"):
+    """Run one dbt command. Warnings are emailed. Failures raise DbtFailed with their names."""
+    results_path = settings.DBT_DIR / "target" / results_file
+    results_path.unlink(missing_ok=True)        # never read the results of an earlier run
+    with subprocess.Popen(["dbt", "--no-use-colors", *command, "--project-dir", str(settings.DBT_DIR)],
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as process:
+        try:
+            for line in process.stdout:
+                log.info(line.rstrip())
+        except BaseException:                   # the task was stopped, so stop dbt too
+            process.terminate()
+            raise
+    if not results_path.exists():
+        raise RuntimeError(f"dbt {' '.join(command)} stopped with exit code {process.returncode} "
+                           "before it had any results. The task log has its last words.")
+
+    results = json.loads(results_path.read_text())["results"]
+    failed = [_describe(r) for r in results if r["status"] in ("error", "fail", "runtime error")]
+    warned = [_describe(r) for r in results if r["status"] == "warn"]
+    if failed:
+        skipped = sum(r["status"] == "skipped" for r in results)
+        note = [f"{skipped} steps that depend on this were skipped."] if skipped else []
+        raise DbtFailed("\n".join([*failed, *note, *warned]))
+    if warned:
+        alerts.send("Warning: check the data", "\n".join(warned), "warnings")
+    if process.returncode != 0:
+        raise RuntimeError(f"dbt {' '.join(command)} ended with exit code {process.returncode}.")
+    return len(results)
+
+
+def _describe(result):
+    """One line for one result: what it is, and what dbt said about it."""
+    kind, _, *name = result["unique_id"].split(".")
+    if kind == "source":
+        hours = result.get("max_loaded_at_time_ago_in_s", 0) / 3600
+        return (f"STALE SOURCE raw.{name[-1]}: the newest row arrived {hours:.0f} hours ago "
+                f"({result['status']}).")
+    if kind == "test" and result.get("failures") and result.get("relation_name"):
+        return f"{result['status'].upper()} test {name[0]}, broken by:\n{_first_rows(result['relation_name'])}"
+    return f"{result['status'].upper()} {kind} {name[0]}: {(result.get('message') or '').strip()}"
+
+
+def _first_rows(relation, limit=5):
+    """The first rows a failed test found. dbt keeps them in the schema test_failures."""
+    with closing(settings.connect()) as connection, connection.cursor() as cursor:
+        cursor.execute(f"select * from {relation} limit {limit}")
+        columns = [column.name for column in cursor.description]
+        rows = [", ".join(f"{c} {v}" for c, v in zip(columns, row)) for row in cursor]
+    return "\n".join(f"  {row}" for row in [*rows, f"All of them: select * from {relation}"])
