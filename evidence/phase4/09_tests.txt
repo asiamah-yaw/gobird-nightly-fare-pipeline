@@ -5,7 +5,7 @@ Run by: assisted run, owner to repeat
 
 BEFORE. Each new test was run before the code was changed, to see it fail.
 
-A day without a file, beside the undated course file
+A day without a file, beside the undated file
   FAIL: test_a_day_without_a_file_is_noticed_beside_the_undated_file
   AssertionError: BadFile not raised
 Hours missing from a day of hourly files

@@ -1,7 +1,7 @@
 # Change request: hourly files, a 10x file and a missed day
 
-I rehearsed this myself on 25 December 2026, in clean copies of the pipeline, each with its own database. The files are made from real rows with new booking numbers and dates
-([how](evidence/phase4/make_files.py)). When the instructor releases the real ones, I run the same steps and add the result here.
+This is a rehearsal. I ran it myself on 25 December 2026, in clean copies of the pipeline, each with its own database. I made the files from real rows, with new booking numbers
+and dates ([how](evidence/phase4/make_files.py)). The real change request has not come yet. When its files arrive, I run the same steps and add the result here.
 
 ## The answer
 
@@ -17,7 +17,7 @@ I rehearsed this myself on 25 December 2026, in clean copies of the pipeline, ea
 
 | Day | Files | Rows in the files | Before | After the missed day came | After the second backfill |
 |---|---|---|---|---|---|
-| Course files (July 2025 to 5 September 2026) | 2 | 64,027 | 64,027 rows, 63,677 bookings | the same | the same |
+| The first two files (July 2025 to 5 September 2026) | 2 | 64,027 | 64,027 rows, 63,677 bookings | the same | the same |
 | 6 September, hourly | 48 | 337 | 337 | 337 | 337 |
 | 7 September, hourly, held back | 48 | 391 | **0** | **391** | 391 |
 | 8 September, nightly | 2 | 337 | 337 | 337 | 337 |
@@ -62,7 +62,7 @@ before it are built again in full every night. At this size that is no problem f
 
 | Change | Why |
 |---|---|
-| A day without its file now fails and sends an email. | In my first try the run for the missed day was green. The two course files have no date in their name, so the pipeline always found "a file". This was the worst gap, because nobody would have known that a day was missing. Once a consolidator sends files with a date in the name, every day must have one. |
+| A day without its file now fails and sends an email. | In my first try the run for the missed day was green. The first two files have no date in their name, so the pipeline always found "a file". This was the worst gap, because nobody would have known that a day was missing. Once a consolidator sends files with a date in the name, every day must have one. |
 | Missing hours are named in the email. | With 24 files a day, one can go missing without anyone seeing it. |
 | The day in the file name now helps to read two-way dates. | A small file often has no clear date. 106 of 195 bookings of B on an hourly day had no booking date. Now it is 0. [Before and after](evidence/phase4/01_dates_in_hourly_files.txt) |
 | The limit for unusable values counts every file of the day. | It left out the files without a bad row. With 24 small files that made 3 bad rows out of 18, although the day had 142. That was a false alarm. |

@@ -18,7 +18,7 @@ If Rafiq asks a month later what happened to that booking, under the contractor'
 
 ## Version 2, 25 December 2026, written after building it
 
-> **Draft.** I will rewrite this part in my own words before I hand it in. Version 1 above stays as I sent it.
+> **Draft, to be reviewed by Yaw.** Version 1 above stays as I sent it.
 
 My answer is the same: keep every file as it came, and clean it inside the database. But I had three things wrong or half right, and the results below show it.
 

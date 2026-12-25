@@ -1,7 +1,7 @@
 Command: the airflow commands below, in the rehearsal copy of the stack
 Date: 2026-12-25 06:40. Times below are UTC.
 Machine: Windows 11, Docker Desktop, 8 CPUs, 15.5 GB for Docker
-Run by: assisted run, owner to repeat. This is a self-run drill, not the instructor's.
+Run by: assisted run, owner to repeat. This is a drill I started myself.
 
 Drill 1: junk from B, twice. First a web page, then a file with every fare in paisa.
 

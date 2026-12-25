@@ -1,4 +1,4 @@
-Command: land the course files, 24 hourly files for 6 September and one nightly file each for 8 September in an empty database, then dbt build
+Command: land the first two files, 24 hourly files for 6 September and one nightly file each for 8 September in an empty database, then dbt build
 Date: 2026-12-25 05:51
 Machine: Windows 11, Docker Desktop, Python 3.12 in the Airflow container
 Run by: assisted run, owner to repeat

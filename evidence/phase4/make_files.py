@@ -1,4 +1,4 @@
-"""Make the files for the change request and the drills from real rows of the two course files.
+"""Make the files for the change request and the drills from real rows of the first two files.
 
     python evidence/phase4/make_files.py hourly FOLDER    48 hourly files each for 6 and 7 September, one of them
                                                           10 times the size, and one nightly file each for 8 September
@@ -18,7 +18,7 @@ import sys
 
 DATA = pathlib.Path(__file__).resolve().parents[2] / "data"
 PER_DAY = {"a": 142, "b": 195}              # evidence/phase3/04_number_growth.txt
-FIRST_NUMBER = {"a": 461147, "b": 92532}    # the next number after the course files
+FIRST_NUMBER = {"a": 461147, "b": 92532}    # the next number after the first two files
 DATE_COLUMNS = {"a": (1, 6, 7), "b": (1, 5, 6)}     # booked, leaves, returns
 BIG_HOUR = ("a", dt.date(2026, 9, 7), 10)
 

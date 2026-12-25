@@ -7,7 +7,7 @@ Rehearsal of the change request with files from evidence/phase4/make_files.py:
 48 hourly files for each consolidator, one of them 10 times the size, and one day held back.
 
 ====================================================================================================
-1. Before: only the two course files
+1. Before: only the first two files
 
 Rows and bookings for each consolidator and day
  source |         day         | files | raw_rows | bookings 
