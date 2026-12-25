@@ -31,8 +31,11 @@ fault is left alone, next to what it is when the file is read correctly.
   would notice from the total that something is wrong.
 - The average is well above the middle booking, which is 40,870 taka. A few expensive bookings pull it up.
 - B looks 28 percent more expensive than A, but it is not. It sells more flights abroad. On the same routes, B is no dearer.
-- Fares follow the day people fly, not the day they book. In the two Eid seasons the average is 82.4 and 90.9 percent above ordinary
-  days, and in winter 74.0 percent. [Fares by season](evidence/phase3/02_three_figures.txt)
+- Fares follow the day people fly, not the day they book. On the published Eid holidays the average is 77.6 percent (Eid-ul-Fitr) and
+  77.2 percent (Eid-ul-Azha) above ordinary days, and in the winter holidays 68.3 percent.
+  [Fares by season](evidence/phase3/02_three_figures.txt)
+- Those percentages depend a little on where a holiday starts and ends. With each holiday 2 days shorter or longer at both ends they lie
+  between 62.2 and 83.4 percent. [Holiday window](evidence/phase3/09_holiday_window.txt)
 - Some rows look wrong and are right. Refunds are negative on purpose, and an empty return date is a one-way trip.
 
 ## Reconciliation
@@ -323,6 +326,9 @@ compare them as numbers, because as text GB1000000 comes before GB999999.
 
 ## Could not verify
 
+Rafiq can answer questions 2 and 7. Consolidator A can answer 1 and 3, and B can answer 1 and 4. Question 5 needs both of them. Question 6 answers itself when
+another year of files is here.
+
 1. **Is the total for one passenger or for the whole booking?** For economy in A the middle total is 36,491 taka for
    1 passenger and 34,731 for 6. It does not grow, so I cannot tell. I report the fare for each booking and do not divide it.
 2. **Do these airlines really fly inside Bangladesh?** 19,466 of 25,988 domestic bookings are on airlines that are not
@@ -332,8 +338,12 @@ compare them as numbers, because as text GB1000000 comes before GB999999.
 5. **Did the consolidators send every booking?** No booking number is missing inside either file, but I cannot see bookings
    they never numbered or sent.
 6. **Are the seasons complete?** A covers July 2025 to 5 September 2026, so I see one winter and one of each Eid, and have nothing to
-   compare them with. People have only begun to book the winter of 2026-27: 492 bookings against 3,046 the year before. B covers only 24 August to
+   compare them with. People have only begun to book the winter holidays of 2026-27: 259 bookings against 1,373 the year before. B covers only 24 August to
    5 September 2026 and its trips start on 26 August, so it says nothing about Eid. [Season dates](evidence/phase3/01_season_dates.txt)
-7. **When does Rafiq's winter season start and end?** The Eid days come from the
-   [government list for 2026](https://thedailystar.net/news/bangladesh/news/govt-announces-official-list-public-holidays-2026-4031596).
-   I found no official winter holiday. I took 15 December to 5 January, because those are the days when fares were high. Rafiq should confirm it.
+7. **Which days does Rafiq call Eid and winter?** I use published holidays, so the fares do not choose their own season. The Eid days come
+   from the [government list for 2026](https://thedailystar.net/news/bangladesh/news/govt-announces-official-list-public-holidays-2026-4031596).
+   Winter is the school break in the [ministry's list for 2026](https://media.prothomalo.com/prothomalo-english/2026-01-10/0suub6sq/2026_School_Holiday_Schedule.pdf),
+   20 to 29 December. I could not find the official dates for 2025, so I use the same days for that winter.
+   Fares are high for longer than the holidays: 15 December to 5 January, 15 to 26 March and 22 May to 2 June. On those days the average is 74.0,
+   82.4 and 90.9 percent above all other days. I read these dates from the fares, so they cannot prove that a season is dear. They stand beside the
+   season figures. Rafiq should say which days he plans with. [Season dates](evidence/phase3/01_season_dates.txt)

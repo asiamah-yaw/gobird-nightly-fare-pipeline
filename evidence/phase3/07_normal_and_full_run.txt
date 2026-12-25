@@ -5,6 +5,7 @@ Run by: assisted run, owner to repeat
 
 A normal run against a full rebuild, on both real files.
 The two files were given an arrival time 10 days ago. Then one new file from B with 40 bookings arrived.
+The 40 bookings are made up for this test, so the table holds 63,717: the 63,677 real ones and these 40.
 
 
 1. First normal run after the new file. It looks back 3 days from the newest row it had, which was the first load.

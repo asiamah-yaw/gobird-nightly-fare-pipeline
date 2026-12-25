@@ -21,7 +21,7 @@ models:
       - name: booking_date
         description: The day the booking was made. Empty when it can be read two ways and nothing settles it.
       - name: booking_date_status
-        description: How we know the booking date. CLEAR, INFERRED from other bookings, AMBIGUOUS or MISSING.
+        description: How we know the booking date. CLEAR, INFERRED from other bookings or the file's own day, AMBIGUOUS or MISSING.
         data_tests:
           - accepted_values: {arguments: {values: [CLEAR, INFERRED, AMBIGUOUS, MISSING]}}
       - name: departure_date
@@ -40,7 +40,9 @@ models:
               arguments: {to: ref('airlines'), field: airline_code}
               config: {severity: warn}
       - name: airline_name
-        description: The airline's name on the booking date, from airline_history.
+        description: >
+          The airline's name on the booking date, from the snapshot airline_history. A renamed airline keeps its old name
+          on old bookings here.
       - name: origin_city
         description: The city the trip starts from.
       - name: destination_city
@@ -114,7 +116,9 @@ models:
         description: Two-letter airline code.
         data_tests: [unique, not_null]
       - name: airline_name
-        description: The airline's name today.
+        description: >
+          The airline's name today, from our list. On purpose: one line for each airline, also after a new name.
+          The name on the booking date is in fct_bookings.
       - name: average_fare
         description: Average total fare of a booking in taka, both consolidators together.
       - name: bookings
@@ -153,16 +157,18 @@ models:
 
   - name: fares_by_season
     description: >
-      Figure 3 for Rafiq. Average fare in the Eid and winter weeks against ordinary days, by the day of travel.
+      Figure 3 for Rafiq. Average fare in the Eid and winter holidays against ordinary days, by the day of travel.
+      The holiday dates are published ones. The high_ columns were read from the fares, so they show when fares were high
+      but do not prove why.
       The last columns show the same by the day of booking.
     columns:
       - name: season
         description: A season from the seasons list, "Ordinary days", or a line for unknown dates.
         data_tests: [unique, not_null]
       - name: starts_on
-        description: First day of the season.
+        description: First day of the published holiday.
       - name: ends_on
-        description: Last day of the season.
+        description: Last day of the published holiday.
       - name: still_being_booked
         description: True when the season ends after the newest booking, so more bookings will come.
       - name: average_fare
@@ -181,6 +187,14 @@ models:
         description: How many bookings of consolidator B are in it.
       - name: left_out_of_average
         description: Refunds, other currencies and unknown fares in the same season.
+      - name: high_from
+        description: First day of the wider stretch around the holiday when fares were high, read from the fares.
+      - name: high_to
+        description: Last day of that stretch.
+      - name: average_fare_high_days
+        description: Average total fare of a booking in taka, for trips that leave in that wider stretch.
+      - name: bookings_high_days
+        description: How many bookings are in that average.
       - name: average_fare_by_booking_date
         description: Average fare of the bookings made in the season, whenever they travel.
       - name: bookings_by_booking_date

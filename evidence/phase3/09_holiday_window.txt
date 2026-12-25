@@ -1,0 +1,13 @@
+Query: evidence/phase3/09_holiday_window.sql
+Command: python evidence/run_queries.py phase3
+Date: 2026-12-25 06:33
+Run by: assisted run, owner to repeat
+
+Average fare above all travel days outside the holidays, in percent, when each holiday is made shorter or longer at both ends
+    each_end     | other_days | eid_ul_fitr | eid_ul_azha | winter_2025_26 
+-----------------+------------+-------------+-------------+----------------
+ 2 days shorter  |      54035 |        83.4 |        80.6 |           62.2
+ published dates |      52820 |        77.6 |        77.2 |           68.3
+ 2 days longer   |      51503 |        80.1 |        82.3 |           74.0
+ 4 days longer   |      50472 |        77.7 |        78.5 |           75.0
+ 6 days longer   |      50042 |        63.3 |        66.7 |           73.0

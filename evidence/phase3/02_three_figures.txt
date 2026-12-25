@@ -1,6 +1,6 @@
 Query: evidence/phase3/02_three_figures.sql
 Command: python evidence/run_queries.py phase3
-Date: 2026-12-24 16:09
+Date: 2026-12-25 06:33
 Run by: assisted run, owner to repeat
 
 1. Average fare by airline (taka)
@@ -34,32 +34,39 @@ Run by: assisted run, owner to repeat
      10 | Sylhet to Cox's Bazar     |     2191 |       2163 |         28 |      2201
  (null) | Destination not given     |       58 |          0 |         58 |        59
 
-3. Fares by season, by the day of travel (taka)
+3. Fares by season, by the day of travel, with the published holiday dates (taka)
          season          | starts_on  |  ends_on   | still_being_booked | average_fare | percent_above | bookings | average_fare_a | average_fare_b | bookings_b | left_out 
 -------------------------+------------+------------+--------------------+--------------+---------------+----------+----------------+----------------+------------+----------
- Winter holidays 2025-26 | 2025-12-15 | 2026-01-05 | f                  |        87357 |          74.0 |     3046 |          87357 |         (null) |          0 |       15
- Eid-ul-Fitr 2026        | 2026-03-15 | 2026-03-26 | f                  |        91547 |          82.4 |     1987 |          91547 |         (null) |          0 |        5
- Eid-ul-Azha 2026        | 2026-05-22 | 2026-06-02 | f                  |        95847 |          90.9 |     1848 |          95847 |         (null) |          0 |       11
- Winter holidays 2026-27 | 2026-12-15 | 2027-01-05 | t                  |        58990 |        (null) |      492 |          48097 |          64950 |        318 |        1
+ Winter holidays 2025-26 | 2025-12-20 | 2025-12-29 | f                  |        88921 |          68.3 |     1373 |          88921 |         (null) |          0 |        7
+ Eid-ul-Fitr 2026        | 2026-03-19 | 2026-03-23 | f                  |        93805 |          77.6 |      860 |          93805 |         (null) |          0 |        2
+ Eid-ul-Azha 2026        | 2026-05-26 | 2026-05-31 | f                  |        93584 |          77.2 |      903 |          93584 |         (null) |          0 |        3
+ Winter holidays 2026-27 | 2026-12-20 | 2026-12-29 | t                  |        59199 |        (null) |      259 |          54731 |          61382 |        174 |        0
  Booking date not known  | (null)     | (null)     | (null)             |       (null) |        (null) |        0 |         (null) |         (null) |          0 |        0
- Ordinary days           | (null)     | (null)     | (null)             |        50197 |        (null) |    53928 |          49732 |          62536 |       1958 |      205
+ Ordinary days           | (null)     | (null)     | (null)             |        52820 |        (null) |    57906 |          52436 |          62997 |       2102 |      225
  Travel date not known   | (null)     | (null)     | (null)             |        52628 |        (null) |     2130 |          50887 |          65481 |        254 |        9
+
+3a. The wider days when fares were high. These dates were read from the fares, so they are not independent proof
+         season          | high_from  |  high_to   | average_fare_high_days | bookings_high_days | percent_above_all_other_days 
+-------------------------+------------+------------+------------------------+--------------------+------------------------------
+ Winter holidays 2025-26 | 2025-12-15 | 2026-01-05 |                  87357 |               3046 |                         74.0
+ Eid-ul-Fitr 2026        | 2026-03-15 | 2026-03-26 |                  91547 |               1987 |                         82.4
+ Eid-ul-Azha 2026        | 2026-05-22 | 2026-06-02 |                  95847 |               1848 |                         90.9
 
 3b. The same by the day of booking
          season          | average_fare_by_booking_date | bookings_by_booking_date | left_out_by_booking_date 
 -------------------------+------------------------------+--------------------------+--------------------------
- Winter holidays 2025-26 |                        58284 |                     4232 |                        9
- Eid-ul-Fitr 2026        |                        58788 |                     2318 |                        9
- Eid-ul-Azha 2026        |                        51050 |                     2542 |                       16
+ Winter holidays 2025-26 |                        57836 |                     2064 |                        5
+ Eid-ul-Fitr 2026        |                        56926 |                      952 |                        2
+ Eid-ul-Azha 2026        |                        47986 |                     1356 |                       11
  Winter holidays 2026-27 |                       (null) |                        0 |                        0
  Booking date not known  |                       177384 |                        1 |                        0
- Ordinary days           |                        54481 |                    54338 |                      212
+ Ordinary days           |                        54767 |                    59058 |                      228
  Travel date not known   |                       (null) |                        0 |                        0
 
 Are seasons dearer only because people fly other routes? Season fares against ordinary days on the same routes
          season          | average_fare | ordinary_fare_on_the_same_routes | percent_above 
 -------------------------+--------------+----------------------------------+---------------
- Eid-ul-Azha 2026        |        95847 |                            50293 |          90.6
- Eid-ul-Fitr 2026        |        91547 |                            50084 |          82.8
- Winter holidays 2025-26 |        87357 |                            49458 |          76.6
- Winter holidays 2026-27 |        58302 |                            61024 |          -4.5
+ Eid-ul-Azha 2026        |        93584 |                            52009 |          79.9
+ Eid-ul-Fitr 2026        |        93805 |                            52788 |          77.7
+ Winter holidays 2025-26 |        88921 |                            52763 |          68.5
+ Winter holidays 2026-27 |        58472 |                            65736 |         -11.0

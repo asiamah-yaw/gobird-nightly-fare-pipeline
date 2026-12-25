@@ -41,3 +41,9 @@ vars:
   # The most rows of one day's files that may have a value left out of a figure, in percent.
   # The worst normal day was 10.9 for A and 18.3 for B (evidence/phase2/02_quarantine.txt).
   quarantine_limit: {consolidator_a: 15, consolidator_b: 25}
+  # How many times the usual fare the middle fare of one day may be, up or down. Whole days of A lie between 0.54 and
+  # 1.38 times the usual, single hours with 5 or 6 fares go down to 0.14. Paisa would be 100 times.
+  times_the_usual_fare: 10
+  # Every holiday up to this day is in seeds/seasons.csv. The next one is Eid-ul-Fitr, expected around 10 March 2027
+  # (https://en.prothomalo.com/bangladesh/134qyzz16q). Its official days are not published yet, so from late October 2026 on a warning asks for them.
+  season_list_complete_until: 2027-02-20

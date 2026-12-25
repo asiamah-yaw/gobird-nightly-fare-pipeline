@@ -25,23 +25,29 @@ seeds:
 
   - name: seasons
     description: >
-      Rafiq's make-or-break weeks. Add next year's Eid when the government announces it, then run dbt again.
-      A travel date outside these weeks counts as an ordinary day.
+      Rafiq's make-or-break weeks. The holiday dates come from published lists, not from our fares.
+      Add next year's Eid when the government announces it, then run dbt again. Other travel days count as ordinary days.
     config:
-      column_types: {starts_on: date, ends_on: date, main_day: date}
+      column_types: {starts_on: date, ends_on: date, high_from: date, high_to: date}
     columns:
       - name: season
         description: The name shown to Rafiq.
         data_tests: [unique, not_null]
       - name: starts_on
-        description: First travel day of the season.
+        description: First day of the published holiday.
         data_tests: [not_null]
       - name: ends_on
-        description: Last travel day of the season.
+        description: Last day of the published holiday.
         data_tests: [not_null]
-      - name: main_day
-        description: The day of Eid. Empty for winter.
-      - name: why_these_dates
-        description: How the first and last day were chosen.
+      - name: high_from
+        description: >
+          First day of the wider stretch when fares were high. I read it from the fares, so it does not prove that
+          holidays make fares rise. Copied from the winter before for 2026-27.
+        data_tests: [not_null]
+      - name: high_to
+        description: Last day of that wider stretch.
+        data_tests: [not_null]
+      - name: where_the_holiday_dates_come_from
+        description: Which list, and what I could not confirm.
       - name: source
-        description: Where the dates come from.
+        description: Address of that list.

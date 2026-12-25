@@ -1,6 +1,6 @@
 Query: evidence/phase3/01_season_dates.sql
 Command: python evidence/run_queries.py phase3
-Date: 2026-12-24 16:09
+Date: 2026-12-25 06:33
 Run by: assisted run, owner to repeat
 
 A normal travel day: the middle of all the daily averages, for days with at least 50 bookings (taka)
