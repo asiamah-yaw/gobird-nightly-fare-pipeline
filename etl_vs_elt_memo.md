@@ -15,3 +15,36 @@ I am not sure about:
 * Whether quarantining is right for every kind of failure, or whether some should stay in the marts with a flag.
 
 If Rafiq asks a month later what happened to that booking, under the contractor's plan I could only say it was deleted before it reached the database, and that I cannot show what it contained unless someone kept the original file. Under my plan I could show him the raw row with its file name and line, the reason the fare could not be read, that it was counted in the routes table, and that it was left out of the average fare.
+
+## Version 2, 25 December 2026, written after building it
+
+> **Draft.** I will rewrite this part in my own words before I hand it in. Version 1 above stays as I sent it.
+
+My answer is the same: keep every file as it came, and clean it inside the database. But I had three things wrong or half right, and the results below show it.
+
+**What the contractor proposes.** Clean the files with a script, drop the rows that fail, and load only what is left.
+
+**What that would do to Rafiq's four wishes:**
+
+| What Rafiq wants | With the contractor's plan | With what we built |
+|---|---|---|
+| His three numbers every morning | He gets them. This part works in both plans. | He gets them, from both consolidators together. |
+| Someone can show where a number comes from | Only as far as the cleaned rows. What was dropped cannot be shown. | From the figure to the file and the line in it. [One booking, step by step](evidence/phase2/04_trail_of_one_booking.txt) |
+| He hears about junk from the system | A row that fails is dropped without a word. | An email says which file, what is wrong and what to do. [Three drills](incident_log.md) |
+| The same files always give the same numbers | Only if the script never changes. After a change the old rows are gone. | I ran three nights a second time and nothing changed. [Change request](change_request.md) |
+
+**What I had wrong or did not know in version 1:**
+
+1. *I wrote that I would only check before loading whether a file can be loaded at all.* That is not enough. In a drill, a file had the right columns and every fare
+   100 times too high. Each row looked fine. Now a second check looks at the whole file after loading and before the numbers are made.
+   [Junk file drill](evidence/phase4/05_drill_junk_file.txt)
+2. *I expected rows to fail and be set aside.* Not one row fails as a whole. What fails is one value in a row: a fare, a city or a date. So I set aside values and not
+   bookings, and each one says which number it is left out of. [Quarantine](evidence/phase2/02_quarantine.txt)
+3. *I worried most about values we cannot read.* The dangerous ones are those we can read in two ways. 2,461 rows would have gone into the wrong month without any error.
+   A cleaning script would have done that to them before loading, and nobody could have seen it later. [Dates](evidence/phase1/04_two_way_dates.txt)
+
+**Where the contractor is right.** For two small files their plan is less work, and less is stored. If Rafiq never asked why a number is what it is, I would take it. He does ask,
+and it is his second wish.
+
+**What our plan costs.** We keep every file for ever. With ten times the bookings that is less than 1 GB today ([10x run](evidence/phase4/04_normal_and_10x_times.txt)). Someone at GoBird must decide one day how long to
+keep it.
