@@ -101,6 +101,9 @@ docker compose exec airflow-scheduler dbt debug --project-dir /opt/airflow/dbt
 | Morning page: Rafiq's three tables, and whether a file is missing from them | http://localhost:8501 |
 | Lineage: what every table and column means, and where it comes from | http://localhost:8090 |
 
+All of them open only on the computer that runs the stack. To let Rafiq and the analyst open the morning page and the lineage page from
+their own computers, set `PAGES_ADDRESS=0.0.0.0` in `.env` and run `docker compose up -d` again. Airflow, Mailpit and the database stay closed.
+
 The last two are filled by the first nightly run. On the lineage page, open a table and press the round button at the bottom right to see its way back to the files.
 
 Stop with `docker compose stop`. Adding `-v` to `docker compose down` deletes the warehouse.
@@ -224,7 +227,8 @@ python evidence/run_queries.py phase3
 
 ## Known limits
 
-- The morning page and the lineage page have no login. Everyone on GoBird's network can read them, and nobody can change anything there.
+- The morning page and the lineage page have no login. Once `PAGES_ADDRESS` opens them, everyone on the network can read them. Nobody can change
+  anything there.
 - A watchdog sends an email when the Airflow scheduler is down. When the whole computer or Docker is off, no email can be sent.
   If no new run shows in Airflow in the morning, look there first.
 - The check for impossible fares finds a file that is 10 times too high or too low. A file where every fare is doubled passes.

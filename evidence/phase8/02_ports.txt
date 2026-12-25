@@ -1,0 +1,16 @@
+Command: docker compose up -d in a test copy with its own ports, then each port opened from this computer by 127.0.0.1 and by its network address
+Date: 2026-12-25
+Machine: Windows 11, Docker Desktop, 8 CPUs, 15.5 GB for Docker
+Run by: assisted run, owner to repeat
+
+"by network address" is what another computer on the network would use. I tested it from this computer, not from a second one.
+
+                 before                    default now               PAGES_ADDRESS=0.0.0.0
+                 here   by network address here   by network address here   by network address
+Airflow          open   open               open   closed             open   closed
+Mailpit          open   open               open   closed             open   closed
+PostgreSQL       open   open               open   closed             open   closed
+Lineage page     open   open               open   closed             open   open
+Morning page     open   open               open   closed             open   open
+
+The lineage page answered 404 in this copy, because no nightly run had made it there yet. The port itself was open.
