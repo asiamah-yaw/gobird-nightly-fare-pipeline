@@ -1,0 +1,59 @@
+Command: python evidence/phase8/what_each_check_stops.py
+Date: 2026-12-25 13:59 (UTC)
+Machine: Windows 11. The build plan is the one dbt wrote in the nightly run of 25 December 2026
+Run by: assisted run, owner to repeat
+
+FAILS AFTER THE FIGURES. The run fails and an email is sent, but the figures are already new (13 checks)
+  accepted_values_quarantine_left_out_of__every_figure__average_fare__routes__seasons__nothing
+  every_raw_row_is_accounted_for
+  figures_add_up_to_all_bookings
+  not_null_average_fare_by_airline_airline_code
+  not_null_fares_by_season_season
+  not_null_popular_routes_route
+  not_null_quarantine_landing_id
+  not_null_quarantine_line_number
+  not_null_quarantine_reason
+  quarantine_has_not_jumped
+  unique_average_fare_by_airline_airline_code
+  unique_fares_by_season_season
+  unique_popular_routes_route
+
+FAILS BEFORE THE FIGURES. Held back at the last good night: average_fare_by_airline, fares_by_season, popular_routes (18 checks)
+  accepted_values_fct_bookings_booking_date_status__CLEAR__INFERRED__AMBIGUOUS__MISSING
+  accepted_values_fct_bookings_departure_date_status__CLEAR__INFERRED__AMBIGUOUS__MISSING
+  accepted_values_fct_bookings_fare_use__in_average__refund__other_currency__no_fare
+  accepted_values_fct_bookings_source_system__consolidator_a__consolidator_b
+  fares_are_in_the_usual_range
+  not_null_airlines_airline_code
+  not_null_airlines_airline_name
+  not_null_city_spellings_city_name
+  not_null_city_spellings_spelling
+  not_null_fct_bookings_airline_code
+  not_null_fct_bookings_booking_key
+  not_null_fct_bookings_booking_ref
+  not_null_int_files_file_date
+  not_null_int_files_landing_id
+  unique_airlines_airline_code
+  unique_city_spellings_spelling
+  unique_fct_bookings_booking_key
+  unique_int_files_landing_id
+
+FAILS BEFORE THE FIGURES. Held back at the last good night: fares_by_season (7 checks)
+  not_null_seasons_ends_on
+  not_null_seasons_high_from
+  not_null_seasons_high_to
+  not_null_seasons_season
+  not_null_seasons_starts_on
+  seasons_do_not_overlap
+  unique_seasons_season
+
+WARNS. An email is sent and the figures are new (5 checks)
+  booking_numbers_follow_the_dates
+  departures_are_1_to_120_days_ahead
+  no_new_city_spelling
+  relationships_fct_bookings_airline_code__airline_code__ref_airlines_
+  season_list_covers_the_travel_dates
+
+Seen in real runs
+  before the figures: fares_are_in_the_usual_range held back 33 steps (evidence/phase4/05_drill_junk_file.txt)
+  after the figures: quarantine_has_not_jumped failed the run and held nothing back (evidence/phase3/05_alert_emails.txt, part 3)
