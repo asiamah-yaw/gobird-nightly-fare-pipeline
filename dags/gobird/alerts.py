@@ -16,6 +16,7 @@ LOOK_FIRST = {
     "build_tables": "Start with the first line above. A failed test names the rule that broke. The rows behind it "
                     "are in mart.quarantine. Tables that depend on it still show the last good night. "
                     "If the rule is fares_are_in_the_usual_range, follow runbooks/junk_file.md.",
+    "publish_docs": "The tables are fine and up to date. Only the lineage page is from the night before. Read the task log.",
     "retry": "Nothing yet. The step starts again by itself in a minute, and nothing half-done was saved. A second email comes "
              "if it fails for good. No second email and a green run in Airflow means it recovered. "
              "Follow runbooks/killed_run.md.",

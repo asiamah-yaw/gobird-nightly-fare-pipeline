@@ -210,5 +210,32 @@ services:
       airflow-scheduler:
         condition: service_healthy
 
+  docs:
+    # The lineage page for Rafiq's analyst. The nightly run writes it.
+    image: gobird-airflow:3.3.2-dbt1.11
+    entrypoint: ["python", "-m", "http.server", "8080", "--directory", "/opt/airflow/dbt/target/docs"]
+    ports:
+      - "${DOCS_PORT:-8090}:8080"
+    volumes:
+      - ./dbt:/opt/airflow/dbt:ro
+    restart: unless-stopped
+
+  morning-page:
+    # Rafiq's three tables on one page. It can only read.
+    build: ./morning_page
+    image: gobird-morning-page:1
+    environment:
+      GOBIRD_DB_HOST: postgres
+      GOBIRD_DB_PORT: "5432"
+      GOBIRD_DB_NAME: ${GOBIRD_DB_NAME:-gobird}
+      GOBIRD_DB_USER: ${POSTGRES_USER:-gobird}
+      GOBIRD_DB_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${MORNING_PAGE_PORT:-8501}:8501"
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   pgdata:

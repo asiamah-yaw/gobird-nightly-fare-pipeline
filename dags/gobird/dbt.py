@@ -1,6 +1,7 @@
 """Run dbt and turn its results into something a person can act on."""
 import json
 import logging
+import shutil
 import subprocess
 from contextlib import closing
 
@@ -41,6 +42,14 @@ def run(*command, results_file="run_results.json"):
     if process.returncode != 0:
         raise RuntimeError(f"dbt {' '.join(command)} ended with exit code {process.returncode}.")
     return len(results)
+
+
+def publish_docs():
+    """Make the lineage page and put it where the docs service serves it."""
+    run("docs", "generate", "--static")
+    folder = settings.DBT_DIR / "target" / "docs"       # only this folder is served
+    folder.mkdir(exist_ok=True)
+    shutil.copy(settings.DBT_DIR / "target" / "static_index.html", folder / "index.html")
 
 
 def _describe(result):

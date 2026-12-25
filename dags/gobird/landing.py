@@ -152,7 +152,7 @@ def land(consolidator, run_date, run_id, hours_due=24):
     problem = _what_is_missing(consolidator, run_date, hours_due)
     if problem:
         entries.append(_log_refusal({"source_system": consolidator.source_system, "run_id": run_id,
-                                     "source_file": f"{consolidator.file_stem}_{run_date}.csv",
+                                     "source_file": f"{consolidator.file_stem}_{run_date}",     # the day, not a file
                                      "reason": problem}))
     return _report(entries)
 

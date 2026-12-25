@@ -12,9 +12,9 @@ sources:
         error_after: {count: 50, period: hour}
     tables:
       - name: consolidator_a
-        description: Rows of fares_consolidator_a files. One row for each line in each file version.
+        description: Rows of the files fares_consolidator_a*.csv. One row for each line in each file version.
       - name: consolidator_b
-        description: Rows of fares_consolidator_b files. One row for each line in each file version.
+        description: Rows of the files fares_consolidator_b*.csv. One row for each line in each file version.
       - name: landing_log
         config:
           freshness: null

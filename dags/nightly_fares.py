@@ -1,4 +1,4 @@
-"""The nightly fare pipeline: load both files, clean them, and build Rafiq's three tables."""
+"""The nightly fare pipeline: load both files, clean them, build Rafiq's three tables, and publish how they were made."""
 import datetime as dt
 
 import pendulum
@@ -70,6 +70,10 @@ def nightly_fares():
         full = params["full_rebuild"] or data_date(data_interval_start).strftime("%A") == FULL_REBUILD_DAY
         run_dbt("build", *(["--full-refresh"] if full else []))
 
+    @task
+    def publish_docs():
+        dbt.publish_docs()
+
     # Without this the run would look green when a file was refused but the tables were built.
     @task(trigger_rule="one_failed", retries=0, on_failure_callback=None)
     def mark_run_as_failed():
@@ -80,7 +84,9 @@ def nightly_fares():
     fresh = check_freshness()
     loaded >> fresh
     loaded >> built
-    [*loaded, fresh, built] >> mark_run_as_failed()
+    pages = publish_docs()
+    built >> pages
+    [*loaded, fresh, built, pages] >> mark_run_as_failed()
 
 
 def run_dbt(*command, **options):

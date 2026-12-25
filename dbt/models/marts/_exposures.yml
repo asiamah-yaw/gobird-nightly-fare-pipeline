@@ -1,0 +1,10 @@
+version: 2
+
+exposures:
+  - name: morning_page
+    label: Rafiq's morning page
+    type: dashboard
+    maturity: high
+    description: The three tables on one page, and whether the files of both consolidators are in them.
+    owner: {name: Rafiq's pricing team, email: rafiq.pricing@gobird.test}
+    depends_on: [ref('average_fare_by_airline'), ref('popular_routes'), ref('fares_by_season'), ref('fct_bookings')]
