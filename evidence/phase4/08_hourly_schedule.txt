@@ -1,0 +1,28 @@
+Command: the airflow command below, in a copy of the stack where one line of dags/nightly_fares.py was changed
+Date: 2026-12-25 07:19
+Machine: Windows 11, Docker Desktop, 8 CPUs, 15.5 GB for Docker
+Run by: assisted run, owner to repeat
+
+SCHEDULE = "0 2 * * *"  became  SCHEDULE = "0 * * * *"
+Five hourly files each for 13 September, hours 00 to 04. B's file for hour 03 is held back.
+
+$ airflow backfill create --dag-id nightly_fares --from-date 2026-09-13T00:00:00+06:00 --to-date 2026-09-13T04:59:00+06:00 --max-active-runs 1 --reprocess-behavior completed
+  run for hour 00 to 01 on 13 September: success, 31 seconds
+  run for hour 01 to 02 on 13 September: success, 33 seconds
+  run for hour 02 to 03 on 13 September: success, 30 seconds
+  run for hour 03 to 04 on 13 September: failed, 31 seconds
+  run for hour 04 to 05 on 13 September: failed, 32 seconds
+  email: [GoBird fares] FAILED: land_consolidator_b: fares_consolidator_b_2026-09-13: no file for hour 03.
+  email: [GoBird fares] FAILED: land_consolidator_b: fares_consolidator_b_2026-09-13: no file for hour 03.
+ source_system  | files | bookings 
+----------------+-------+----------
+ consolidator_a |     5 |       25
+ consolidator_b |     4 |       32
+B's file for hour 03 is released.
+$ airflow backfill create --dag-id nightly_fares --from-date 2026-09-13T03:00:00+06:00 --to-date 2026-09-13T04:59:00+06:00 --max-active-runs 1 --reprocess-behavior completed
+  run for hour 03 to 04 on 13 September: success, 31 seconds
+  run for hour 04 to 05 on 13 September: success, 37 seconds
+ source_system  | files | bookings 
+----------------+-------+----------
+ consolidator_a |     5 |       25
+ consolidator_b |     5 |       40

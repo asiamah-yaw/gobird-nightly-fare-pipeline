@@ -1,0 +1,66 @@
+Command: the airflow commands below, in the rehearsal copy of the stack
+Date: 2026-12-25 06:40. Times below are UTC.
+Machine: Windows 11, Docker Desktop, 8 CPUs, 15.5 GB for Docker
+Run by: assisted run, owner to repeat. This is a self-run drill, not the instructor's.
+
+Drill 1: junk from B, twice. First a web page, then a file with every fare in paisa.
+
+06:40:01  Rafiq's figures before the night:
+          64742 bookings, average fare 54813.88 taka, newest booking day 2026-09-08
+06:40:01  A sends a good file. B's file is a web page with an error.
+06:40:01  $ airflow backfill create --dag-id nightly_fares --from-date 2026-09-09T00:00:00+06:00 --to-date 2026-09-09T23:59:00+06:00 --reprocess-behavior completed
+06:40:48  The run ended: failed, 28 seconds. land_consolidator_b failed, mark_run_as_failed failed
+06:40:06  EMAIL [GoBird fares] FAILED: land_consolidator_b
+            | What broke:
+            | fares_consolidator_b_2026-09-09.csv: this is not a booking file. It starts with: <!DOCTYPE html>
+            |
+            | Which run:
+            | backfill__2026-09-09T20:00:00+00:00, try 1
+            |
+            | Look here first:
+            | Each file has its own step, so this one does not stop the other. Files we refused are in raw.landing_log. If the file is late, put it in the data folder and clear this task. If it is broken, ask the consolidator to send it again. If the columns changed, follow runbooks/changed_layout.md. For any other bad file, runbooks/junk_file.md.
+            |
+            | Task log:
+            | (link to the task log)
+06:40:49  What Rafiq sees:
+          64884 bookings, average fare 54798.26 taka, newest booking day 2026-09-09
+06:40:49  B sends it again. The layout is right, but every fare is in paisa, 100 times too high.
+06:40:49  $ airflow backfill create --dag-id nightly_fares --from-date 2026-09-09T00:00:00+06:00 --to-date 2026-09-09T23:59:00+06:00 --reprocess-behavior completed
+06:41:35  The run ended: failed, 17 seconds. build_tables failed, mark_run_as_failed failed
+06:41:18  EMAIL [GoBird fares] FAILED: build_tables
+            | What broke:
+            | FAIL test fares_are_in_the_usual_range, broken by:
+            |   source_system consolidator_b, file_date 2026-09-09, fares_received 181, middle_fare 5155211.00, usual_fare 53209.12
+            |   All of them: select * from "gobird"."test_failures"."fares_are_in_the_usual_range"
+            | 33 steps that depend on this were skipped.
+            |
+            | Which run:
+            | backfill__2026-09-09T20:00:00+00:00, try 2
+            |
+            | Look here first:
+            | Start with the first line above. A failed test names the rule that broke. The rows behind it are in mart.quarantine. Tables that depend on it still show the last good night. If the rule is fares_are_in_the_usual_range, follow runbooks/junk_file.md.
+            |
+            | Task log:
+            | (link to the task log)
+06:41:36  What Rafiq sees:
+          64884 bookings, average fare 54798.26 taka, newest booking day 2026-09-09
+06:41:36  $ python -m gobird.landing --take-out fares_consolidator_b_2026-09-09.csv --reason 'fares in paisa'
+          fares_consolidator_b_2026-09-09.csv is taken out: 195 rows. Now run that night again. Use full_rebuild if its bookings were in the figures.
+06:41:36  B's corrected file is in the folder.
+06:41:36  $ airflow backfill create --dag-id nightly_fares --from-date 2026-09-09T00:00:00+06:00 --to-date 2026-09-09T23:59:00+06:00 --reprocess-behavior completed
+06:42:24  The run ended: success, 29 seconds.
+ landing_id |             source_file             | status  | row_count |                                              reason                                              | taken_out 
+------------+-------------------------------------+---------+-----------+--------------------------------------------------------------------------------------------------+-----------
+        216 | fares_consolidator_b_2026-09-09.csv | refused |           | fares_consolidator_b_2026-09-09.csv: this is not a booking file. It starts with: <!DOCTYPE html> | f
+        218 | fares_consolidator_a_2026-09-09.csv | loaded  |       142 |                                                                                                  | f
+        220 | fares_consolidator_b_2026-09-09.csv | loaded  |       195 | fares in paisa                                                                                   | t
+        222 | fares_consolidator_a_2026-09-09.csv | skipped |       142 | Same content as landing 218, so nothing was loaded.                                              | f
+        224 | fares_consolidator_b_2026-09-09.csv | loaded  |       195 |                                                                                                  | f
+        226 | fares_consolidator_a_2026-09-09.csv | skipped |       142 | Same content as landing 218, so nothing was loaded.                                              | f
+06:42:57  Proof: the same nights loaded into an empty database with only the good files
+          after this drill:  65079 bookings, average fare 54834.80 taka, newest booking day 2026-09-09
+          nothing went wrong: 65079 bookings, average fare 54834.80 taka, newest booking day 2026-09-09
+            bookings                  1eec27ac7d483a2f1648815a8a4c80ab  1eec27ac7d483a2f1648815a8a4c80ab  same
+            average_fare_by_airline   3fc77affe37ee75c878e17ea4a3b13f3  3fc77affe37ee75c878e17ea4a3b13f3  same
+            popular_routes            308c36fe8984cc2c55b5cf05881c9a3b  308c36fe8984cc2c55b5cf05881c9a3b  same
+            fares_by_season           6c88db5ddbcd165113c312d4ea6a2a53  6c88db5ddbcd165113c312d4ea6a2a53  same

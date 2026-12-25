@@ -1,0 +1,131 @@
+Command: the airflow commands below, in a clean copy of the stack with its own database
+Date: 2026-12-25 06:34
+Machine: Windows 11, Docker Desktop, 8 CPUs, 15.5 GB for Docker
+Run by: assisted run, owner to repeat
+
+Rehearsal of the change request with files from evidence/phase4/make_files.py:
+48 hourly files for each consolidator, one of them 10 times the size, and one day held back.
+
+====================================================================================================
+1. Before: only the two course files
+
+Rows and bookings for each consolidator and day
+ source |         day         | files | raw_rows | bookings 
+--------+---------------------+-------+----------+----------
+ A      | no date in the name |     1 |    61366 |    61146
+ B      | no date in the name |     1 |     2661 |     2531
+Rafiq's numbers
+ bookings | raw_rows | average_fare | in_routes 
+----------+----------+--------------+-----------
+    63677 |    64027 |     54756.58 |     63619
+
+       table_name        |           fingerprint            
+-------------------------+----------------------------------
+ bookings                | 2add29b544eaeada9038c48d0d1dad1f
+ average_fare_by_airline | bbbacddabfe36eafc3e8024aab280ce8
+ popular_routes          | 3fa81356629d0bc5b7856204f3b887df
+ fares_by_season         | 4e204b1fff8c960d323b8ce7776e8c0c
+
+====================================================================================================
+2. The files of 6 and 8 September are in the folder. The 48 files of 7 September are held back.
+
+$ airflow backfill create --dag-id nightly_fares --from-date 2026-09-06T00:00:00+06:00 --to-date 2026-09-08T23:59:00+06:00 --max-active-runs 1
+  run for 2026-09-06: success, 35 seconds
+  run for 2026-09-07: failed, 27 seconds, failed steps: land_consolidator_a, land_consolidator_b, mark_run_as_failed
+  run for 2026-09-08: success, 26 seconds
+  email: [GoBird fares] FAILED: land_consolidator_b
+      fares_consolidator_b_2026-09-07.csv: the file did not arrive.
+
+  email: [GoBird fares] FAILED: land_consolidator_a
+      fares_consolidator_a_2026-09-07.csv: the file did not arrive.
+
+
+====================================================================================================
+3. After those runs. 7 September is missing, and two emails said so.
+
+Rows and bookings for each consolidator and day
+ source |         day         | files | raw_rows | bookings 
+--------+---------------------+-------+----------+----------
+ A      | 2026-09-06          |    24 |      142 |      142
+ B      | 2026-09-06          |    24 |      195 |      195
+ A      | 2026-09-08          |     1 |      142 |      142
+ B      | 2026-09-08          |     1 |      195 |      195
+ A      | no date in the name |     1 |    61366 |    61146
+ B      | no date in the name |     1 |     2661 |     2531
+Rafiq's numbers
+ bookings | raw_rows | average_fare | in_routes 
+----------+----------+--------------+-----------
+    64351 |    64701 |     54788.84 |     64287
+
+       table_name        |           fingerprint            
+-------------------------+----------------------------------
+ bookings                | e26d7c3adab99966a59ae86f9073573f
+ average_fare_by_airline | 32e53908fa862c9e72c76f83bfc10878
+ popular_routes          | 0aacfd09db2c987276ca219eca9bc330
+ fares_by_season         | f3562028067f6640bf8ba229b9b3c3dc
+
+====================================================================================================
+4. The files of 7 September are released, late. Only that day is run again.
+
+$ airflow backfill create --dag-id nightly_fares --from-date 2026-09-07T00:00:00+06:00 --to-date 2026-09-07T23:59:00+06:00 --max-active-runs 1 --reprocess-behavior failed
+  run for 2026-09-07: success, 36 seconds
+
+====================================================================================================
+5. After the backfill
+
+Rows and bookings for each consolidator and day
+ source |         day         | files | raw_rows | bookings 
+--------+---------------------+-------+----------+----------
+ A      | 2026-09-06          |    24 |      142 |      142
+ B      | 2026-09-06          |    24 |      195 |      195
+ A      | 2026-09-07          |    24 |      196 |      196
+ B      | 2026-09-07          |    24 |      195 |      195
+ A      | 2026-09-08          |     1 |      142 |      142
+ B      | 2026-09-08          |     1 |      195 |      195
+ A      | no date in the name |     1 |    61366 |    61146
+ B      | no date in the name |     1 |     2661 |     2531
+Rafiq's numbers
+ bookings | raw_rows | average_fare | in_routes 
+----------+----------+--------------+-----------
+    64742 |    65092 |     54813.88 |     64675
+
+       table_name        |           fingerprint            
+-------------------------+----------------------------------
+ bookings                | f3b59d95ef37e89f9d89b7cc26db398b
+ average_fare_by_airline | 4ed2e301ff3c0df495bea06945d58036
+ popular_routes          | 333cf2ebc34c3ca35837c28601fa8a60
+ fares_by_season         | 452f5f584aa4db09c34873feca0999f5
+
+====================================================================================================
+6. The whole backfill once more, all three days
+
+$ airflow backfill create --dag-id nightly_fares --from-date 2026-09-06T00:00:00+06:00 --to-date 2026-09-08T23:59:00+06:00 --max-active-runs 1 --reprocess-behavior completed
+  run for 2026-09-06: success, 35 seconds
+  run for 2026-09-07: success, 29 seconds
+  run for 2026-09-08: success, 29 seconds
+
+====================================================================================================
+7. After the second backfill
+
+Rows and bookings for each consolidator and day
+ source |         day         | files | raw_rows | bookings 
+--------+---------------------+-------+----------+----------
+ A      | 2026-09-06          |    24 |      142 |      142
+ B      | 2026-09-06          |    24 |      195 |      195
+ A      | 2026-09-07          |    24 |      196 |      196
+ B      | 2026-09-07          |    24 |      195 |      195
+ A      | 2026-09-08          |     1 |      142 |      142
+ B      | 2026-09-08          |     1 |      195 |      195
+ A      | no date in the name |     1 |    61366 |    61146
+ B      | no date in the name |     1 |     2661 |     2531
+Rafiq's numbers
+ bookings | raw_rows | average_fare | in_routes 
+----------+----------+--------------+-----------
+    64742 |    65092 |     54813.88 |     64675
+
+       table_name        |           fingerprint            
+-------------------------+----------------------------------
+ bookings                | f3b59d95ef37e89f9d89b7cc26db398b
+ average_fare_by_airline | 4ed2e301ff3c0df495bea06945d58036
+ popular_routes          | 333cf2ebc34c3ca35837c28601fa8a60
+ fares_by_season         | 452f5f584aa4db09c34873feca0999f5

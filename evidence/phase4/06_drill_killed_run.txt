@@ -1,0 +1,62 @@
+Command: the airflow commands below, in the rehearsal copy of the stack
+Date: 2026-12-25 06:42. Times below are UTC.
+Machine: Windows 11, Docker Desktop, 8 CPUs, 15.5 GB for Docker
+Run by: assisted run, owner to repeat. This is a self-run drill, not the instructor's.
+
+Drill 2: the machine that runs the steps dies while the tables are being built.
+
+06:42:58  Rafiq's figures before the night:
+          65079 bookings, average fare 54834.80 taka, newest booking day 2026-09-09
+06:42:58  $ airflow backfill create --dag-id nightly_fares --from-date 2026-09-10T00:00:00+06:00 --to-date 2026-09-10T23:59:00+06:00 --reprocess-behavior completed
+06:43:28  $ docker kill gobird-clean-airflow-scheduler-1
+          It hit while dbt was writing fct_bookings.
+06:43:29  What Rafiq sees while it is down:
+          65079 bookings, average fare 54834.80 taka, newest booking day 2026-09-09
+06:45:22  EMAIL [GoBird fares] DOWN: the scheduler does not answer
+            | What broke:
+            | The scheduler has not answered for two minutes. No step runs, and a run that was busy has stopped.
+            |
+            | Look here first:
+            | Start it again with docker compose up -d. The tables still show the last good night. Follow runbooks/killed_run.md.
+06:45:54  $ docker compose up -d
+06:46:07  build_tables is running
+06:46:22  build_tables is success
+06:46:22  EMAIL [GoBird fares] The scheduler is back
+            | What broke:
+            | The scheduler answers again. A run that was cut off carries on by itself.
+            |
+            | Look here first:
+            | Open Airflow and see that last night's run turns green. Then follow the last part of runbooks/killed_run.md.
+06:46:35  The run ended: success
+
+06:47:15  Second part: only the step dies, not the machine. The same night is run again.
+06:47:15  $ airflow backfill create --dag-id nightly_fares --from-date 2026-09-10T00:00:00+06:00 --to-date 2026-09-10T23:59:00+06:00 --reprocess-behavior completed
+06:47:22  The dbt process of build_tables is killed.
+          What Rafiq sees:
+          65416 bookings, average fare 54850.64 taka, newest booking day 2026-09-10
+06:48:55  The run ended: success, 85 seconds.
+06:47:21  EMAIL [GoBird fares] Interrupted, trying again: build_tables
+            | What broke:
+            | dbt build stopped with exit code -9 before it had any results. The task log has its last words.
+            |
+            | Which run:
+            | backfill__2026-09-10T20:00:00+00:00, try 3
+            |
+            | Look here first:
+            | Nothing yet. The step starts again by itself in a minute, and nothing half-done was saved. A second email comes if it fails for good. No second email and a green run in Airflow means it recovered. Follow runbooks/killed_run.md.
+            |
+            | Task log:
+            | (link to the task log)
+ landing_id |             source_file             | status  | row_count |                       reason                        | taken_out 
+------------+-------------------------------------+---------+-----------+-----------------------------------------------------+-----------
+        228 | fares_consolidator_b_2026-09-10.csv | loaded  |       195 |                                                     | f
+        230 | fares_consolidator_a_2026-09-10.csv | loaded  |       142 |                                                     | f
+        232 | fares_consolidator_b_2026-09-10.csv | skipped |       195 | Same content as landing 228, so nothing was loaded. | f
+        234 | fares_consolidator_a_2026-09-10.csv | skipped |       142 | Same content as landing 230, so nothing was loaded. | f
+06:49:27  Proof: the same nights loaded into an empty database with only the good files
+          after this drill:  65416 bookings, average fare 54850.64 taka, newest booking day 2026-09-10
+          nothing went wrong: 65416 bookings, average fare 54850.64 taka, newest booking day 2026-09-10
+            bookings                  ee79ee55d3fb5a662486e3313e0b0d14  ee79ee55d3fb5a662486e3313e0b0d14  same
+            average_fare_by_airline   cb44db1cf093db3f62530626e3fd9b2b  cb44db1cf093db3f62530626e3fd9b2b  same
+            popular_routes            04ae208cdba365cc82fb21d6aa69adab  04ae208cdba365cc82fb21d6aa69adab  same
+            fares_by_season           7bf6c2ea8761ef0daea73693fadc818a  7bf6c2ea8761ef0daea73693fadc818a  same

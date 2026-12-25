@@ -1,0 +1,35 @@
+Command: python -m unittest for each test class, inside the scheduler container
+Date: 2026-12-25. The tests below failed between 05:46 and 06:28 (UTC). All tests passed at 07:01.
+Machine: Windows 11, Docker Desktop, Python 3.12 in the Airflow container
+Run by: assisted run, owner to repeat
+
+BEFORE. Each new test was run before the code was changed, to see it fail.
+
+A day without a file, beside the undated course file
+  FAIL: test_a_day_without_a_file_is_noticed_beside_the_undated_file
+  AssertionError: BadFile not raised
+Hours missing from a day of hourly files
+  FAIL: test_missing_hours_are_named
+  AssertionError: BadFile not raised
+Dates such as 06-09-2026 in a file of one day
+  FAIL: test_the_file_date_settles_two_way_dates
+  FA-95000, FA-95001, FA-95002 and FA-95003 had no booking date, expected 2026-09-06 and 2026-09-05
+The limit for unusable values, in an hour with few rows
+  FAIL: test_the_quarantine_limit_counts_the_whole_day
+  AssertionError: {'quarantine_has_not_jumped': 'fail'} != {}
+A file with every fare 100 times too high
+  FAIL: test_a_file_with_odd_fares_never_reaches_the_figures [the check stops the tables behind it]
+  AssertionError: {} != {'fares_are_in_the_usual_range': 'fail'}
+A web page instead of a file
+  FAIL: test_web_page_instead_of_csv
+  AssertionError: 'not a booking file. It starts with: <html><body>503' not found in "...: the column layout changed. ..."
+The scheduler goes quiet
+  ERROR: test_watchdog
+  ModuleNotFoundError: No module named 'gobird.watchdog'
+
+AFTER. All tests, one line for each group.
+landing, file checks, watchdog: Ran 29 tests in 13.451s, OK
+OneDayFiles: Ran 2 tests in 46.610s, OK
+OddFares: Ran 1 test in 78.740s, OK
+Faults: Ran 1 test in 63.258s, OK
+NormalRuns: Ran 1 test in 72.837s, OK

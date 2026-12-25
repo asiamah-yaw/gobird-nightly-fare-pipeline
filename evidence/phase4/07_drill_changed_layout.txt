@@ -1,0 +1,42 @@
+Command: the airflow commands below, in the rehearsal copy of the stack
+Date: 2026-12-25 06:49. Times below are UTC.
+Machine: Windows 11, Docker Desktop, 8 CPUs, 15.5 GB for Docker
+Run by: assisted run, owner to repeat. This is a self-run drill, not the instructor's.
+
+Drill 3: A renames a column and adds one, without telling anyone.
+
+06:49:28  Rafiq's figures before the night:
+          65416 bookings, average fare 54850.64 taka, newest booking day 2026-09-10
+06:49:28  A's file has total_fare renamed to amount_due and a new column loyalty_tier. B's file is good.
+06:49:28  $ airflow backfill create --dag-id nightly_fares --from-date 2026-09-11T00:00:00+06:00 --to-date 2026-09-11T23:59:00+06:00 --reprocess-behavior completed
+06:50:27  The run ended: failed, 36 seconds. land_consolidator_a failed, mark_run_as_failed failed
+06:49:35  EMAIL [GoBird fares] FAILED: land_consolidator_a
+            | What broke:
+            | fares_consolidator_a_2026-09-11.csv: the column layout changed. Missing: ['total_fare']. Unexpected: ['amount_due', 'loyalty_tier'].
+            |
+            | Which run:
+            | backfill__2026-09-11T20:00:00+00:00, try 1
+            |
+            | Look here first:
+            | Each file has its own step, so this one does not stop the other. Files we refused are in raw.landing_log. If the file is late, put it in the data folder and clear this task. If it is broken, ask the consolidator to send it again. If the columns changed, follow runbooks/changed_layout.md. For any other bad file, runbooks/junk_file.md.
+            |
+            | Task log:
+            | (link to the task log)
+06:50:28  What Rafiq sees:
+          65611 bookings, average fare 54868.66 taka, newest booking day 2026-09-11
+06:50:28  A sends the file again in the agreed layout.
+06:50:28  $ airflow backfill create --dag-id nightly_fares --from-date 2026-09-11T00:00:00+06:00 --to-date 2026-09-11T23:59:00+06:00 --reprocess-behavior completed
+06:51:26  The run ended: success, 34 seconds.
+ landing_id |             source_file             | status  | row_count |                                                                reason                                                                | taken_out 
+------------+-------------------------------------+---------+-----------+--------------------------------------------------------------------------------------------------------------------------------------+-----------
+        236 | fares_consolidator_b_2026-09-11.csv | loaded  |       195 |                                                                                                                                      | f
+        238 | fares_consolidator_a_2026-09-11.csv | refused |           | fares_consolidator_a_2026-09-11.csv: the column layout changed. Missing: ['total_fare']. Unexpected: ['amount_due', 'loyalty_tier']. | f
+        240 | fares_consolidator_b_2026-09-11.csv | skipped |       195 | Same content as landing 236, so nothing was loaded.                                                                                  | f
+        242 | fares_consolidator_a_2026-09-11.csv | loaded  |       142 |                                                                                                                                      | f
+06:51:58  Proof: the same nights loaded into an empty database with only the good files
+          after this drill:  65753 bookings, average fare 54873.47 taka, newest booking day 2026-09-11
+          nothing went wrong: 65753 bookings, average fare 54873.47 taka, newest booking day 2026-09-11
+            bookings                  b1a520ff39b5413a65033a83bf4635a9  b1a520ff39b5413a65033a83bf4635a9  same
+            average_fare_by_airline   9a7bbb0e4ce4e704133f1386b1ff2420  9a7bbb0e4ce4e704133f1386b1ff2420  same
+            popular_routes            17220ad9e00b2586f50ed1d8c0bfc495  17220ad9e00b2586f50ed1d8c0bfc495  same
+            fares_by_season           8b99e34d4c0fefc2f287cd5c1d9a4603  8b99e34d4c0fefc2f287cd5c1d9a4603  same

@@ -1,0 +1,60 @@
+Command: the first run after docker compose up -d in a clean copy, then
+         airflow backfill create --dag-id nightly_fares --from-date 2026-09-08T00:00:00+06:00 --to-date 2026-09-08T23:59:00+06:00
+         and the same for 9 September
+Date: 2026-12-25 06:33 to 07:00 (UTC)
+Machine: Windows 11, Docker Desktop, 8 CPUs, 15.5 GB for Docker
+Run by: assisted run, owner to repeat
+
+1. NORMAL SIZE: the course files, 61,366 rows from A and 2,661 from B
+First run, everything built from nothing: started 06:33:56, ended 06:34:47, 51 seconds
+Normal nights after it, 337 rows each: see evidence/phase4/02_change_request.txt, 26 to 36 seconds
+
+2. TEN TIMES THE SIZE: file A with 613,660 rows (evidence/phase4/make_files.py tenfold), B as it is
+"total" is the whole run in seconds. Below it, the seconds of each step.
+
+First run, everything built from nothing: success total 158.900376
+   check_file_names success 15.6
+   land_consolidator_b success 15.9
+   land_consolidator_a success 41.6
+   check_freshness success 14.3
+   build_tables success 114.3
+   mark_run_as_failed skipped 0.0
+ count  |  sum   
+--------+--------
+ 613991 | 616321
+
+ pg_size_pretty 
+----------------
+ 749 MB
+
+A normal night on top of it, 337 rows (8 September): success total 122.188588
+   check_file_names success 0.6
+   land_consolidator_b success 0.8
+   land_consolidator_a success 6.0
+   check_freshness success 6.9
+   mark_run_as_failed skipped 0.0
+   build_tables success 113.5
+ count  |  sum   
+--------+--------
+ 614328 | 616658
+
+A night of ten times the size on top of it, 3,370 rows (9 September): success total 115.455177
+   check_file_names success 0.5
+   land_consolidator_b success 0.7
+   land_consolidator_a success 6.0
+   check_freshness success 9.5
+   build_tables success 107.1
+   mark_run_as_failed skipped 0.0
+ count  |  sum   
+--------+--------
+ 617698 | 620028
+
+             source_file             | status | row_count 
+-------------------------------------+--------+-----------
+ fares_consolidator_b.csv            | loaded |      2661
+ fares_consolidator_a.csv            | loaded |    613660
+ fares_consolidator_b_2026-09-08.csv | loaded |       195
+ fares_consolidator_a_2026-09-08.csv | loaded |       142
+ fares_consolidator_b_2026-09-09.csv | loaded |      1950
+ fares_consolidator_a_2026-09-09.csv | loaded |      1420
+

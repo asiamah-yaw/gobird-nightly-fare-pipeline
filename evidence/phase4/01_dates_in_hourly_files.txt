@@ -1,0 +1,30 @@
+Command: land the course files, 24 hourly files for 6 September and one nightly file each for 8 September in an empty database, then dbt build
+Date: 2026-12-25 05:51
+Machine: Windows 11, Docker Desktop, Python 3.12 in the Airflow container
+Run by: assisted run, owner to repeat
+
+How the booking dates of the new files were settled. The files come from evidence/phase4/make_files.py.
+
+BEFORE: only clear dates inside the same file could settle a date of B
+05:46:56  36 of 57 FAIL 2 quarantine_has_not_jumped ...................................... [FAIL 2 in 0.08s]
+05:46:59  Done. PASS=55 WARN=1 ERROR=1 SKIP=0 NO-OP=0 TOTAL=57
+1 nightly file consolidator_a CLEAR 97
+1 nightly file consolidator_a INFERRED 45
+1 nightly file consolidator_b CLEAR 8
+1 nightly file consolidator_b INFERRED 187
+24 hourly files consolidator_a CLEAR 99
+24 hourly files consolidator_a INFERRED 43
+24 hourly files consolidator_b AMBIGUOUS 106
+24 hourly files consolidator_b CLEAR 13
+24 hourly files consolidator_b INFERRED 76
+
+AFTER: the day in the file name settles it too
+05:50:41  Done. PASS=56 WARN=1 ERROR=0 SKIP=0 NO-OP=0 TOTAL=57
+1 nightly file consolidator_a CLEAR 97
+1 nightly file consolidator_a INFERRED 45
+1 nightly file consolidator_b CLEAR 8
+1 nightly file consolidator_b INFERRED 187
+24 hourly files consolidator_a CLEAR 99
+24 hourly files consolidator_a INFERRED 43
+24 hourly files consolidator_b CLEAR 13
+24 hourly files consolidator_b INFERRED 182

@@ -3,6 +3,15 @@
 Every night this pipeline takes the booking files of two fare consolidators and gives Rafiq three
 numbers each morning: average fare by airline, the most popular routes, and fares by season.
 
+## In short
+
+| | |
+|---|---|
+| Main finding | A writes some dates day first and some month first, in the same column. Read the wrong way, 2,461 rows land in the wrong month without an error. [Data findings](data_findings.md) |
+| Main numbers | 63,677 bookings, average fare 54,757 taka. On the Eid holidays fares are 77 to 78 percent above ordinary days. [The three tables](evidence/phase3/02_three_figures.txt) |
+| What I decided against | Cleaning the files before loading them. What a script drops cannot be shown later. [Memo to the contractor](etl_vs_elt_memo.md) |
+| Does it hold? | All 34 tests pass, three nights run twice gave the same figures, and three broken nights were noticed and repaired. [Tests](evidence/phase4/09_tests.txt), [change request](change_request.md), [incident log](incident_log.md) |
+
 ## Status
 
 | Phase | What it adds | State |
@@ -11,7 +20,7 @@ numbers each morning: average fare by airline, the most popular routes, and fare
 | 1 | Both files landed unchanged, and the data findings | done, [tests](evidence/phase1/13_landing_tests.txt), [landing](evidence/phase1/14_landing_twice.txt), [findings](data_findings.md) |
 | 2 | One shared shape, tests and quarantine | done, [build](evidence/phase2/07_dbt_build.txt), [tests](evidence/phase2/08_all_tests.txt), [quarantine](evidence/phase2/02_quarantine.txt) |
 | 3 | The three numbers, the nightly schedule and alerts | done, [numbers](evidence/phase3/02_three_figures.txt), [nightly run](evidence/phase3/08_nightly_run.txt), [alert emails](evidence/phase3/05_alert_emails.txt), [tests](evidence/phase3/06_all_tests.txt) |
-| 4 | Hourly files, a 10x file, a backfill and incident drills | not started |
+| 4 | Hourly files, a 10x file, a backfill and incident drills | done as a rehearsal, [change request](change_request.md), [incident log](incident_log.md), [tests](evidence/phase4/09_tests.txt) |
 | 6 | Lineage pages, decision records and the morning page | not started |
 | 8 | Client memo and a run from a clean clone | not started |
 
@@ -120,8 +129,32 @@ An email goes to Mailpit when a step fails, when a data check fails or warns, an
 26 hours. After 50 hours the run fails as well. Each email says what broke and where to look first.
 One bad file does not stop the other, but the run is marked as failed.
 
-When the government announces the next Eid, add it to `dbt/seeds/seasons.csv`. A check warns when people book trips after the
-last season on the list.
+When the government announces the next Eid, add it to `dbt/seeds/seasons.csv` and move `season_list_complete_until` in
+`dbt/dbt_project.yml`. A check warns when people book trips after that day.
+
+## When something goes wrong
+
+Each email names the runbook to follow. Someone who has never seen the code can use them:
+
+| Runbook | For |
+|---|---|
+| [junk_file.md](runbooks/junk_file.md) | A file that is broken, missing, or has impossible fares |
+| [killed_run.md](runbooks/killed_run.md) | A run that died halfway, or a scheduler that is down |
+| [changed_layout.md](runbooks/changed_layout.md) | A file with other columns than agreed |
+
+To run one night again, use Airflow's backfill. This is safe, because the same file is never loaded twice. The time zone in the dates matters:
+
+```
+docker compose exec airflow-scheduler airflow backfill create --dag-id nightly_fares --from-date 2026-09-07T00:00:00+06:00 --to-date 2026-09-07T23:59:00+06:00 --reprocess-behavior completed
+```
+
+To see whether each night is complete:
+
+```
+cat runbooks/check_night.sql | docker compose exec -T postgres sh -c 'psql -U $POSTGRES_USER -d gobird'
+```
+
+To take out a file that was loaded by mistake, see case 2 in [junk_file.md](runbooks/junk_file.md).
 
 ## Load the files by hand
 
@@ -174,10 +207,10 @@ python evidence/run_queries.py phase3
 
 ## Known limits
 
-- The pipeline cannot send an email when the computer or the Airflow scheduler is off. If no new run shows in Airflow in the
-  morning, look there first.
+- A watchdog sends an email when the Airflow scheduler is down. When the whole computer or Docker is off, no email can be sent.
+  If no new run shows in Airflow in the morning, look there first.
+- The check for impossible fares finds a file that is 10 times too high or too low. A file where every fare is doubled passes.
 - The two course files never change. So 26 hours after the first load, the check for new rows starts to warn. That is correct.
-
 - `airflow-init` ends with "init complete" even if it could not reach the database. `docker compose ps` then
   shows the Airflow services restarting. `start.ps1` checks for this and stops with a message.
 
