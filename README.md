@@ -10,7 +10,7 @@ numbers each morning: average fare by airline, the most popular routes, and fare
 | Main finding | A writes some dates day first and some month first, in the same column. Read the wrong way, 2,461 rows land in the wrong month without an error. [Data findings](data_findings.md) |
 | Main numbers | 63,677 bookings, average fare 54,757 taka. On the Eid holidays fares are 77 to 78 percent above ordinary days. [The three tables](evidence/phase3/02_three_figures.txt) |
 | What I decided against | Cleaning the files before loading them. What a script drops cannot be shown later. [Memo to the contractor](etl_vs_elt_memo.md) |
-| Does it hold? | A clean clone runs by itself and gives the same figures, all 34 tests pass, three nights run twice gave the same figures, and three broken nights were noticed and repaired. [Clean clone and tests](evidence/phase8/01_clean_clone.txt), [change request](change_request.md), [incident log](incident_log.md) |
+| Does it hold? | In my own rehearsals, yes. A clean clone runs by itself and gives the same figures, all 34 tests pass, three nights run twice gave the same figures, and three broken nights were noticed and repaired. [Clean clone and tests](evidence/phase8/01_clean_clone.txt), [change request](change_request.md), [incident log](incident_log.md) |
 
 ## Status
 
@@ -20,8 +20,10 @@ numbers each morning: average fare by airline, the most popular routes, and fare
 | 1 | Both files landed unchanged, and the data findings | done, [tests](evidence/phase1/13_landing_tests.txt), [landing](evidence/phase1/14_landing_twice.txt), [findings](data_findings.md) |
 | 2 | One shared shape, tests and quarantine | done, [build](evidence/phase2/07_dbt_build.txt), [tests](evidence/phase2/08_all_tests.txt), [quarantine](evidence/phase2/02_quarantine.txt) |
 | 3 | The three numbers, the nightly schedule and alerts | done, [numbers](evidence/phase3/02_three_figures.txt), [nightly run](evidence/phase3/08_nightly_run.txt), [alert emails](evidence/phase3/05_alert_emails.txt), [tests](evidence/phase3/06_all_tests.txt) |
-| 4 | Hourly files, a 10x file, a backfill and incident drills | done as a rehearsal, [change request](change_request.md), [incident log](incident_log.md), [tests](evidence/phase4/09_tests.txt) |
+| 4 | Rehearsal of hourly files, a 10x file, a backfill and three incident drills | done, [change request](change_request.md), [incident log](incident_log.md), [tests](evidence/phase4/09_tests.txt) |
+| 5 | The real change request | waiting for its files. [The rehearsal](change_request.md) shows the steps and the result with files I made |
 | 6 | Lineage pages, decision records and the morning page | done, [lineage](evidence/phase6/01_lineage.txt), [morning page](evidence/phase6/02_morning_page.txt), [decisions](#decisions) |
+| 7 | Unannounced drills, started by someone else, and a review of a colleague's post-mortem | waiting. [My own three drills](incident_log.md) are done |
 | 8 | Client memo, one improvement and a run from a clean clone | done, [memo to Rafiq](client_memo.md), [improvement](improvement.md), [clean clone](evidence/phase8/01_clean_clone.txt) |
 
 ## What you need
@@ -155,6 +157,8 @@ To run one night again, use Airflow's backfill. This is safe, because the same f
 docker compose exec airflow-scheduler airflow backfill create --dag-id nightly_fares --from-date 2026-09-07T00:00:00+06:00 --to-date 2026-09-07T23:59:00+06:00 --reprocess-behavior completed
 ```
 
+For more than one night, add `--max-active-runs 1`. Without it Airflow starts up to 10 nights at once ([why one](decisions/ADR-003-safe-to-run-again.md)).
+
 To see whether each night is complete:
 
 ```
@@ -201,14 +205,14 @@ docker compose exec airflow-scheduler python -m unittest discover -s /opt/airflo
 
 ## Decisions
 
-| Record | The question |
+| Record | The decision |
 |---|---|
-| [ADR-001](decisions/ADR-001-layers.md) | Where the files go first, and where they are cleaned |
-| [ADR-002](decisions/ADR-002-one-shape-and-what-we-count.md) | How two files become one table, and what the three numbers mean |
-| [ADR-003](decisions/ADR-003-safe-to-run-again.md) | How a booking is never counted twice |
-| [ADR-004](decisions/ADR-004-what-a-normal-night-reads-again.md) | What a normal night reads again |
-| [ADR-005](decisions/ADR-005-dates-with-two-readings.md) | What to do with a date that can be read two ways |
-| [ADR-006](decisions/ADR-006-python-starts-dbt.md) | How Airflow starts dbt |
+| [ADR-001](decisions/ADR-001-layers.md) | Keep every file as it came, and clean it in SQL inside the database |
+| [ADR-002](decisions/ADR-002-one-shape-and-what-we-count.md) | Give both files one shape, and count each booking once |
+| [ADR-003](decisions/ADR-003-safe-to-run-again.md) | Load each file's content once, keep one row per booking, and run one night at a time |
+| [ADR-004](decisions/ADR-004-what-a-normal-night-reads-again.md) | Work out again only the bookings that arrived in the last 3 days |
+| [ADR-005](decisions/ADR-005-dates-with-two-readings.md) | Fill in a date only when exactly one reading is possible |
+| [ADR-006](decisions/ADR-006-python-starts-dbt.md) | Start dbt from one Python step, and stop the numbers only for faults that make them wrong |
 
 The [memo to the contractor](etl_vs_elt_memo.md) answers the plan to clean the files before loading them.
 
@@ -231,8 +235,11 @@ python evidence/run_queries.py phase3
   anything there.
 - A watchdog sends an email when the Airflow scheduler is down. When the whole computer or Docker is off, no email can be sent.
   If no new run shows in Airflow in the morning, look there first.
+- Some checks run after the three tables are built. When one of them fails, an email comes, but the new numbers can already be read
+  ([which ones](decisions/ADR-006-python-starts-dbt.md)).
+- If a consolidator sends yesterday's file again under a new name, the email comes only on the second night.
 - The check for impossible fares finds a file that is 10 times too high or too low. A file where every fare is doubled passes.
-- The two course files never change. So 26 hours after the first load, the check for new rows starts to warn. That is correct.
+- The first two files never change. So 26 hours after the first load, the check for new rows starts to warn. That is correct.
 - `airflow-init` ends with "init complete" even if it could not reach the database. `docker compose ps` then
   shows the Airflow services restarting. `start.ps1` checks for this and stops with a message.
 
@@ -246,4 +253,5 @@ It compares the staged files with the real values in `.env` and prints file name
 
 ## Use of AI
 
-Claude Code wrote the first version of the code and documents here and ran the checks saved in `evidence/`, under the owner's direction.
+Claude Code wrote the code and the documents here, including the decision records, the memos and the post-mortems, and ran the checks saved in `evidence/`,
+under the owner's direction. Version 1 of the memo to the contractor is the owner's own text. A file marked as a draft has not been reviewed by the owner yet.
