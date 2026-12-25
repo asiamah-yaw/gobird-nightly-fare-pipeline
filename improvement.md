@@ -18,6 +18,9 @@ One page with Rafiq's three tables. Above them, one line for each consolidator s
 My first version said "complete" although a day was missing, because a good file that came later hid it. I tested seven situations and changed the rule. Now a
 missing file stays on the page until that file, or that day, has arrived.
 
+Later I added a second kind of line. When a check fails, the page says which of the three tables still shows the last good night, and which one must not be used
+([seven situations and one more](evidence/phase8/04_repeated_file_and_failed_checks.txt)).
+
 I thought of two other ways. A summary email every morning is less to run, but it is old as soon as a late file comes in. A full dashboard with filters
 would take longer to read, and Rafiq asked for three numbers.
 
@@ -28,8 +31,6 @@ would take longer to read, and Rafiq asked for three numbers.
 
 ## What it cost
 
-- **Code:** 107 lines for the page. It only reads, so it cannot change a number.
+- **Code:** 121 lines for the page. It only reads, so it cannot change a number.
 - **One more service to keep running.** If it stops, the tables and the emails still work.
 - **It has no login.** It opens only on the computer that runs it until somebody opens it to the office network. It must not be put on the internet like this.
-- **It does not show every problem.** It knows about files that are missing, refused or waiting. A check that fails after the numbers are built comes only by email
-  ([ADR-006](decisions/ADR-006-python-starts-dbt.md)).

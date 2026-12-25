@@ -24,24 +24,28 @@ rows in the email.
 
 | What happened | What the pipeline does | What Rafiq sees at 8 a.m. |
 |---|---|---|
-| A file is missing, broken or has other columns | Refuses that file, loads the other one, builds the tables. The run fails and an email is sent. | New numbers without that file. The morning page says in red which file is missing and why. |
-| A check **before** the figures fails: fares far from the usual, a booking twice or without an airline, a broken list of cities or airlines (18 checks) | Stops. All three figures are held back. The run fails and an email is sent. | The numbers of the last good night. |
-| The list of seasons is broken (7 checks) | Holds back only the seasons. The run fails and an email is sent. | New fares and routes, and the seasons of the last good night. |
-| A check **after** the figures fails: the figures do not add up to all bookings, a raw row has no place, or far more unusable values than on a normal bad day (13 checks) | The run fails and an email is sent, but the figures are already built. | The new numbers. |
+| A file is missing, broken, has other columns, or is an old file under a new name | Refuses that file, loads the other one, builds the tables. The run fails and an email is sent. | New numbers without that file. The morning page says in red which file is missing and why. |
+| A check **before** the figures fails: fares far from the usual, far more unusable values than on a normal bad day, a booking twice or without an airline, a raw row without a place, a broken list of cities or airlines (24 checks) | Stops. All three figures are held back. The run fails and an email is sent. | The numbers of the last good night. The morning page says so in red and names the check. |
+| The list of seasons is broken (7 checks) | Holds back only the seasons. The run fails and an email is sent. | New fares and routes, and the seasons of the last good night. The page says so. |
+| A check **on a finished table** fails: it does not add up to all bookings, or has a line twice or without a name (10 checks) | The table is already built. The run fails and an email is sent. | The morning page says in red not to use that table, and names it. The other two can be used. |
 | A check warns: a new city spelling or airline, booking numbers out of order, travel dates outside 1 to 120 days, or a holiday list that ends too soon (5 checks) | Builds everything and sends an email. | The new numbers. |
 
 [Every check and what it holds back](../evidence/phase8/03_what_each_check_stops.txt)
 
 - **Why fares far from the usual stop the night:** one file with every fare 100 times too high would change every average. In my drill this check held it back, and
   Rafiq kept the numbers of the night before ([drill](../evidence/phase4/05_drill_junk_file.txt)).
-- **Why a jump in unusable values does not hold the figures back:** each of those values is already left out of the figure it would spoil. The numbers are thinner and not
-  wrong, so I would rather show them and tell somebody.
+- **Why a jump in unusable values stops the night too:** each of those values is already left out of the figure it would spoil, so the numbers would be thinner and not wrong. But
+  a season without any of B's bookings looks like a real change, and Rafiq cannot see the difference. In my rehearsal all 195 travel dates of B came in a new format, and
+  the figures stayed at the night before ([seven situations and one more](../evidence/phase8/04_repeated_file_and_failed_checks.txt)).
+- **Why ten checks still come after a table:** they look at the finished table itself. Building each table twice, once to check and once to show, would hold these back too.
+  I chose the red line instead, because these checks can only fail through a mistake in our own code and not through a file.
 - **Why a new spelling only warns:** that booking still counts in the average and is missing only from the routes. Stopping three tables for one word would cost Rafiq more
   than it saves.
 
 **When a file is too old.** A check looks at the newest row of each consolidator. After 26 hours without a new row it warns, and after 50 hours the
 run fails. Files come once a day, so 26 is one day and 50 is two days, each with two hours to spare for a night that ran late. This is the second net. The
-first is the file check: once a consolidator sends files with the day in the name, a day without its file fails the same night.
+first is the file check, and it works the same night: a day without its file fails once files come with the day in the name, and so does a file with the same content as one
+we already have under another name.
 
 ## Alternatives considered
 
@@ -74,16 +78,16 @@ first is the file check: once a consolidator sends files with the day in the nam
 
 ## Consequences
 
-- **What this buys:** An email somebody can act on, and numbers that do not change while a serious fault is open.
-- **What this costs:** 73 lines of Python that GoBird has to own. If dbt changes its results file in a new version, they must follow. Both versions are
+- **What this buys:** An email somebody can act on, and a page that says so when a check has failed on a number.
+- **What this costs:** 73 lines of Python, and 31 lines that write down the state of each table after a build. GoBird has to own both. If dbt changes its results in a new
+  version, they must follow. Both versions are
   fixed in the image, so that cannot happen by surprise.
 - **What it costs the client if I am wrong:**
-  - The 13 checks after the figures come too late to hold them back. If one of them finds a real fault, Rafiq can read a wrong number until somebody acts on the email. The
-    morning page does not show it.
+  - If a normal bad day is worse than the days I have seen, the numbers stay at the night before although nothing is wrong. Then the limit has to go up.
+  - Somebody who reads the tables in the database and not on the morning page does not see the red line. The state of each table stands in `test_failures.figure_status`.
   - The check for odd fares finds a file that is 10 times too high or too low. A file where every fare is doubled passes, and his average would be wrong.
-  - If a consolidator sends yesterday's file again under tonight's name, no email comes the first night, because the newest row is then only about 24 hours old. The email comes
-    on the second night. The morning page does show on the first night that this consolidator's newest file is older than the other one.
-- **What would make me revisit this:** One morning on which Rafiq used a number that a later check had failed, or files that come every hour. Then 26 hours is too long,
+  - If a consolidator sends an old file with one row changed, it is a new file for us. Only the booking numbers show that the rest is old, and those are counted once.
+- **What would make me revisit this:** A good night that was held back, or files that come every hour. For those, 26 hours is too long,
   and only the check for a missing hour is quick enough.
 
 ## What this survives

@@ -8,14 +8,14 @@ from airflow.providers.smtp.hooks.smtp import SmtpHook
 LOOK_FIRST = {
     "land": "Each file has its own step, so this one does not stop the other. Files we refused are in raw.landing_log. "
             "If the file is late, put it in the data folder and clear this task. "
-            "If it is broken, ask the consolidator to send it again. "
+            "If it is broken or an old file again, ask the consolidator for the right one. "
             "If the columns changed, follow runbooks/changed_layout.md. For any other bad file, runbooks/junk_file.md.",
     "check_file_names": "Rename the file to the agreed form, or take it out of the data folder. Then clear this task.",
     "check_freshness": "The consolidator may have sent nothing, or the same file again. Compare the file with "
                        "raw.landing_log, then call them.",
     "build_tables": "Start with the first line above. A failed test names the rule that broke. The rows behind it "
-                    "are in mart.quarantine. Tables that depend on it still show the last good night. "
-                    "If the rule is fares_are_in_the_usual_range, follow runbooks/junk_file.md.",
+                    "are in mart.quarantine. The morning page says which tables still show the last good night and which must not be used. "
+                    "If the rule is fares_are_in_the_usual_range or quarantine_has_not_jumped, follow runbooks/junk_file.md.",
     "publish_docs": "The tables are fine and up to date. Only the lineage page is from the night before. Read the task log.",
     "retry": "Nothing yet. The step starts again by itself in a minute, and nothing half-done was saved. A second email comes "
              "if it fails for good. No second email and a green run in Airflow means it recovered. "

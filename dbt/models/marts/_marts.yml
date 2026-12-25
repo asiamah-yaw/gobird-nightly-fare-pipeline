@@ -111,6 +111,8 @@ models:
     description: >
       Figure 1 for Rafiq. The average total fare for one booking, in taka. A booking can be for several passengers.
       Refunds and other currencies are not in the average. They are counted in their own columns.
+    data_tests:
+      - counts_every_booking: {name: fares_count_every_booking, arguments: {counted: bookings + refunds_left_out + other_currency_left_out + no_fare_left_out}}
     columns:
       - name: airline_code
         description: Two-letter airline code.
@@ -140,6 +142,8 @@ models:
 
   - name: popular_routes
     description: Figure 2 for Rafiq. Every route from the most to the least booked. Each booking counts once.
+    data_tests:
+      - counts_every_booking: {name: routes_count_every_booking, arguments: {counted: bookings}}
     columns:
       - name: place
         description: 1 is the most popular. Empty for bookings without a destination.
@@ -161,6 +165,9 @@ models:
       The holiday dates are published ones. The high_ columns were read from the fares, so they show when fares were high
       but do not prove why.
       The last columns show the same by the day of booking.
+    data_tests:
+      - counts_every_booking: {name: seasons_count_every_booking, arguments: {counted: bookings + left_out_of_average}}
+      - counts_every_booking: {name: seasons_by_booking_date_count_every_booking, arguments: {counted: bookings_by_booking_date + left_out_by_booking_date}}
     columns:
       - name: season
         description: A season from the seasons list, "Ordinary days", or a line for unknown dates.

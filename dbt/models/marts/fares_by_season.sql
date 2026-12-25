@@ -1,5 +1,6 @@
 -- Average fare in each season. The main figures go by the day of travel, because fares follow that day,
 -- and use the published holiday dates. Beside them: the wider days when fares were high, and the day of booking.
+-- It waits for the checks on the values we could not use: {{ ref('quarantine') }}
 with bookings as (
     select f.*,
         coalesce(t.season, case when f.departure_date is null then 'Travel date not known' else 'Ordinary days' end) as travel_season,

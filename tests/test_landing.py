@@ -114,11 +114,18 @@ class Landing(unittest.TestCase):
         self.land()
         self.assertEqual((self.rows(), self.statuses()), (2, ["loaded", "skipped"]))
 
-    def test_same_content_under_another_name_lands_once(self):
-        self.send("fares_consolidator_b.csv", 1, 2)
+    def test_yesterdays_file_under_a_new_name_is_refused(self):
+        tomorrow = DAY + dt.timedelta(days=1)
         self.send("fares_consolidator_b_2026-09-05.csv", 1, 2)
         self.land()
-        self.assertEqual((self.rows(), self.statuses()), (2, ["loaded", "skipped"]))
+        self.send("fares_consolidator_b_2026-09-06.csv", 1, 2)
+        words = "2026-09-06.csv: this is the same file as fares_consolidator_b_2026-09-05.csv"
+        self.refused(lambda: self.land(tomorrow), words)
+        self.refused(lambda: self.land(tomorrow), words)        # running the night again does not make it new
+        self.land()                                             # the first night again stays silent
+        self.send("fares_consolidator_b_2026-09-06.csv", 3)
+        self.land(tomorrow)
+        self.assertEqual((self.rows(), self.statuses()), (3, ["loaded", "refused", "refused", "skipped", "loaded"]))
 
     def test_changed_file_is_added_as_a_new_version(self):
         self.send("fares_consolidator_b.csv", 1, 2)

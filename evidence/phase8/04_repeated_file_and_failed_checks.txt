@@ -1,0 +1,111 @@
+Command: airflow backfill create for one night at a time, in a copy of the stack with its own database
+Date: 2026-12-25 14:14 (UTC)
+Machine: Windows 11, Docker Desktop, 8 CPUs, 15.5 GB for Docker
+Run by: assisted run, owner to repeat. I made the files from real rows with new booking numbers.
+The two red lines about 7 September are old. This copy rehearsed a missing day earlier, with a version that logged the day under another name.
+
+Before
+  figures: 65753 bookings in the routes table, 65753 in the bookings table
+The morning page says:
+  red: Consolidator A: a file is missing from these numbers. fares_consolidator_a_2026-09-07.csv: the file did not arrive.
+  red: Consolidator B: a file is missing from these numbers. fares_consolidator_b_2026-09-07.csv: the file did not arrive.
+
+1. 12 SEPTEMBER: B SENDS THE FILE OF 11 SEPTEMBER AGAIN, UNDER THE NAME OF 12 SEPTEMBER
+  the run ended: failed
+  email: [GoBird fares] FAILED: land_consolidator_b
+    fares_consolidator_b_2026-09-12.csv: this is the same file as fares_consolidator_b_2026-09-11.csv, which we already have. It brought nothing new, so the bookings of this file are missing.
+  figures: 65895 bookings in the routes table, 65895 in the bookings table
+The morning page says:
+  red: Consolidator A: a file is missing from these numbers. fares_consolidator_a_2026-09-07.csv: the file did not arrive.
+  red: Consolidator B: a file is missing from these numbers. fares_consolidator_b_2026-09-07.csv: the file did not arrive. fares_consolidator_b_2026-09-12.csv: this is the same file as fares_consolidator_b_2026-09-11.csv, which we already have. It brought nothing new, so the bookings of this file are missing.
+
+2. B SENDS THE RIGHT FILE FOR 12 SEPTEMBER, THE NIGHT RUNS AGAIN
+  the run ended: success
+  no email
+  figures: 66090 bookings in the routes table, 66090 in the bookings table
+The morning page says:
+  red: Consolidator A: a file is missing from these numbers. fares_consolidator_a_2026-09-07.csv: the file did not arrive.
+  red: Consolidator B: a file is missing from these numbers. fares_consolidator_b_2026-09-07.csv: the file did not arrive.
+
+3. THE SAME NIGHT ONCE MORE WITH THE SAME FILES: NOTHING TO REPORT
+  the run ended: success
+  no email
+  figures: 66090 bookings in the routes table, 66090 in the bookings table
+The morning page says:
+  red: Consolidator A: a file is missing from these numbers. fares_consolidator_a_2026-09-07.csv: the file did not arrive.
+  red: Consolidator B: a file is missing from these numbers. fares_consolidator_b_2026-09-07.csv: the file did not arrive.
+
+4. 13 SEPTEMBER: EVERY TRAVEL DATE OF B IS IN A NEW FORMAT. The check runs before the three tables
+  the run ended: failed
+  email: [GoBird fares] FAILED: build_tables
+    FAIL test quarantine_has_not_jumped, broken by:
+      source_system consolidator_b, file_date 2026-09-13, rows_received 195, bad_rows 195
+      All of them: select * from "gobird"."test_failures"."quarantine_has_not_jumped"
+    14 steps that depend on this were skipped.
+  figures: 66090 bookings in the routes table, 66427 in the bookings table
+The morning page says:
+  red: "Average fare by airline" still shows the last good night, because a check failed: quarantine_has_not_jumped.
+  red: "Fares by season" still shows the last good night, because a check failed: quarantine_has_not_jumped.
+  red: "Most popular routes" still shows the last good night, because a check failed: quarantine_has_not_jumped.
+  red: Consolidator A: a file is missing from these numbers. fares_consolidator_a_2026-09-07.csv: the file did not arrive.
+  red: Consolidator B: a file is missing from these numbers. fares_consolidator_b_2026-09-07.csv: the file did not arrive.
+
+5. B SENDS 13 SEPTEMBER AGAIN WITH GOOD DATES
+  the run ended: success
+  no email
+  figures: 66427 bookings in the routes table, 66427 in the bookings table
+The morning page says:
+  red: Consolidator A: a file is missing from these numbers. fares_consolidator_a_2026-09-07.csv: the file did not arrive.
+  red: Consolidator B: a file is missing from these numbers. fares_consolidator_b_2026-09-07.csv: the file did not arrive.
+
+6. A FINISHED TABLE IS WRONG. I removed one route from the table by hand and ran its check
+  figures: 60035 bookings in the routes table, 66427 in the bookings table
+The morning page says:
+  red: Do not use "Most popular routes" today. A check on the finished table failed: routes_count_every_booking.
+  red: Consolidator A: a file is missing from these numbers. fares_consolidator_a_2026-09-07.csv: the file did not arrive.
+  red: Consolidator B: a file is missing from these numbers. fares_consolidator_b_2026-09-07.csv: the file did not arrive.
+
+7. THE NEXT RUN BUILDS IT AGAIN
+  the run ended: success
+  no email
+  figures: 66427 bookings in the routes table, 66427 in the bookings table
+The morning page says:
+  red: Consolidator A: a file is missing from these numbers. fares_consolidator_a_2026-09-07.csv: the file did not arrive.
+  red: Consolidator B: a file is missing from these numbers. fares_consolidator_b_2026-09-07.csv: the file did not arrive.
+
+8. 14 SEPTEMBER: THE SAME FAULT, AND NO CORRECTED FILE COMES. I take the file out and start a full rebuild
+  the run ended: failed
+  email: [GoBird fares] FAILED: build_tables
+    FAIL test quarantine_has_not_jumped, broken by:
+      source_system consolidator_b, file_date 2026-09-14, rows_received 195, bad_rows 195
+      All of them: select * from "gobird"."test_failures"."quarantine_has_not_jumped"
+    14 steps that depend on this were skipped.
+  figures: 66427 bookings in the routes table, 66764 in the bookings table
+The morning page says:
+  red: "Average fare by airline" still shows the last good night, because a check failed: quarantine_has_not_jumped.
+  red: "Fares by season" still shows the last good night, because a check failed: quarantine_has_not_jumped.
+  red: "Most popular routes" still shows the last good night, because a check failed: quarantine_has_not_jumped.
+  red: Consolidator A: a file is missing from these numbers. fares_consolidator_a_2026-09-07.csv: the file did not arrive.
+  red: Consolidator B: a file is missing from these numbers. fares_consolidator_b_2026-09-07.csv: the file did not arrive.
+fares_consolidator_b_2026-09-14.csv is taken out: 195 rows. Now run that night again. Use full_rebuild if its bookings were in the figures.
+  $ airflow dags trigger nightly_fares --conf '{"full_rebuild": true}'
+  the run ended: failed. build_tables success, check_file_names success, check_freshness success, land_consolidator_a failed, land_consolidator_b failed, mark_run_as_failed failed, publish_docs success
+  figures: 66569 bookings in the routes table, 66569 in the bookings table
+The morning page says:
+  red: Consolidator A: a file is missing from these numbers. fares_consolidator_a_2026-09-07.csv: the file did not arrive. fares_consolidator_a_2026-12-24.csv: the file did not arrive.
+  red: Consolidator B: a file is missing from these numbers. fares_consolidator_b_2026-09-07.csv: the file did not arrive. fares_consolidator_b_2026-09-14.csv was taken out: new date format. fares_consolidator_b_2026-12-24.csv: the file did not arrive.
+  Red, because this copy has no files for 24 December. The PC slept during this run, and the build finished after it woke up.
+
+THE SAME CHECKS AS TESTS
+Before the change: test_yesterdays_file_under_a_new_name_is_refused failed (BadFile not raised), and in test_faults_are_caught the routes table
+went from 10 to 19 bookings although quarantine_has_not_jumped had failed.
+After it: all 34 tests, run at 14:09 (UTC): 29 + 2 + 1 + 1 + 1, OK. test_faults_are_caught once more after one more case was added: OK.
+
+ONE NIGHTLY RUN ON THE REAL FILES, AFTER THE CHANGE
+run weak_spots_fixed, 14:10:56 to 14:11:53 (UTC): success, 0 emails, all three tables "good".
+The fingerprints are the same as in the clean clone (evidence/phase8/01_clean_clone.txt):
+  bookings 63677, average fare 54756.58
+  bookings|2add29b544eaeada9038c48d0d1dad1f
+  average_fare_by_airline|bbbacddabfe36eafc3e8024aab280ce8
+  popular_routes|3fa81356629d0bc5b7856204f3b887df
+  fares_by_season|4e204b1fff8c960d323b8ce7776e8c0c

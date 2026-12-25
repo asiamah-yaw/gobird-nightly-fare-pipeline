@@ -1,28 +1,27 @@
 Command: python evidence/phase8/what_each_check_stops.py
-Date: 2026-12-25 13:59 (UTC)
-Machine: Windows 11. The build plan is the one dbt wrote in the nightly run of 25 December 2026
+Date: 2026-12-25 17:01 (UTC)
+Machine: Windows 11. The build plan is the one dbt wrote in the nightly run of 25 December 2026, 14:10 (UTC)
 Run by: assisted run, owner to repeat
 
-FAILS AFTER THE FIGURES. The run fails and an email is sent, but the figures are already new (13 checks)
-  accepted_values_quarantine_left_out_of__every_figure__average_fare__routes__seasons__nothing
-  every_raw_row_is_accounted_for
-  figures_add_up_to_all_bookings
+FAILS AFTER THE FIGURES. The table is new, and the morning page says not to use it (10 checks)
+  fares_count_every_booking
   not_null_average_fare_by_airline_airline_code
   not_null_fares_by_season_season
   not_null_popular_routes_route
-  not_null_quarantine_landing_id
-  not_null_quarantine_line_number
-  not_null_quarantine_reason
-  quarantine_has_not_jumped
+  routes_count_every_booking
+  seasons_by_booking_date_count_every_booking
+  seasons_count_every_booking
   unique_average_fare_by_airline_airline_code
   unique_fares_by_season_season
   unique_popular_routes_route
 
-FAILS BEFORE THE FIGURES. Held back at the last good night: average_fare_by_airline, fares_by_season, popular_routes (18 checks)
+FAILS BEFORE THE FIGURES. Held back at the last good night: average_fare_by_airline, fares_by_season, popular_routes (24 checks)
   accepted_values_fct_bookings_booking_date_status__CLEAR__INFERRED__AMBIGUOUS__MISSING
   accepted_values_fct_bookings_departure_date_status__CLEAR__INFERRED__AMBIGUOUS__MISSING
   accepted_values_fct_bookings_fare_use__in_average__refund__other_currency__no_fare
   accepted_values_fct_bookings_source_system__consolidator_a__consolidator_b
+  accepted_values_quarantine_left_out_of__every_figure__average_fare__routes__seasons__nothing
+  every_raw_row_is_accounted_for
   fares_are_in_the_usual_range
   not_null_airlines_airline_code
   not_null_airlines_airline_name
@@ -33,6 +32,10 @@ FAILS BEFORE THE FIGURES. Held back at the last good night: average_fare_by_airl
   not_null_fct_bookings_booking_ref
   not_null_int_files_file_date
   not_null_int_files_landing_id
+  not_null_quarantine_landing_id
+  not_null_quarantine_line_number
+  not_null_quarantine_reason
+  quarantine_has_not_jumped
   unique_airlines_airline_code
   unique_city_spellings_spelling
   unique_fct_bookings_booking_key
@@ -56,4 +59,5 @@ WARNS. An email is sent and the figures are new (5 checks)
 
 Seen in real runs
   before the figures: fares_are_in_the_usual_range held back 33 steps (evidence/phase4/05_drill_junk_file.txt)
-  after the figures: quarantine_has_not_jumped failed the run and held nothing back (evidence/phase3/05_alert_emails.txt, part 3)
+  before the figures: quarantine_has_not_jumped held back 14 steps (evidence/phase8/04_repeated_file_and_failed_checks.txt, part 4)
+  after the figures: routes_count_every_booking marked one table (the same file, part 6)

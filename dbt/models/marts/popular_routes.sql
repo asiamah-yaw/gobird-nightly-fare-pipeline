@@ -1,4 +1,5 @@
 -- Bookings on each route, most popular first. Each booking counts once, however often it was sent.
+-- It waits for the checks on the values we could not use: {{ ref('quarantine') }}
 select
     case when route is not null
          then rank() over (order by route is null, count(*) desc) end as place,

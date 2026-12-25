@@ -100,7 +100,7 @@ docker compose exec airflow-scheduler dbt debug --project-dir /opt/airflow/dbt
 |---|---|
 | Airflow, with the admin login from `.env` | http://localhost:8080 |
 | Mailpit, where every alert email arrives | http://localhost:8025 |
-| Morning page: Rafiq's three tables, and whether a file is missing from them | http://localhost:8501 |
+| Morning page: Rafiq's three tables, and whether a file is missing or a check has failed | http://localhost:8501 |
 | Lineage: what every table and column means, and where it comes from | http://localhost:8090 |
 
 All of them open only on the computer that runs the stack. To let Rafiq and the analyst open the morning page and the lineage page from
@@ -136,7 +136,7 @@ In Windows PowerShell 5.1, write the last part as `'{\"full_rebuild\": true}'`.
 
 An email goes to Mailpit when a step fails, when a data check fails or warns, and when a file has brought no new rows for
 26 hours. After 50 hours the run fails as well. Each email says what broke and where to look first.
-One bad file does not stop the other, but the run is marked as failed.
+One bad file does not stop the other, but the run is marked as failed. An old file under a new name counts as a bad file.
 
 When the government announces the next Eid, add it to `dbt/seeds/seasons.csv` and move `season_list_complete_until` in
 `dbt/dbt_project.yml`. A check warns when people book trips after that day.
@@ -147,7 +147,7 @@ Each email names the runbook to follow. Someone who has never seen the code can 
 
 | Runbook | For |
 |---|---|
-| [junk_file.md](runbooks/junk_file.md) | A file that is broken, missing, or has impossible fares |
+| [junk_file.md](runbooks/junk_file.md) | A file that is broken, missing, an old one again, or has impossible fares or many unusable values |
 | [killed_run.md](runbooks/killed_run.md) | A run that died halfway, or a scheduler that is down |
 | [changed_layout.md](runbooks/changed_layout.md) | A file with other columns than agreed |
 
@@ -235,9 +235,8 @@ python evidence/run_queries.py phase3
   anything there.
 - A watchdog sends an email when the Airflow scheduler is down. When the whole computer or Docker is off, no email can be sent.
   If no new run shows in Airflow in the morning, look there first.
-- Some checks run after the three tables are built. When one of them fails, an email comes, but the new numbers can already be read
-  ([which ones](decisions/ADR-006-python-starts-dbt.md)).
-- If a consolidator sends yesterday's file again under a new name, the email comes only on the second night.
+- Ten checks look at a finished table. When one of them fails, the morning page says in red not to use that table, but the table in the database is already new
+  ([which ones](decisions/ADR-006-python-starts-dbt.md)). `test_failures.figure_status` says for each table whether it is good, held back or not to be used.
 - The check for impossible fares finds a file that is 10 times too high or too low. A file where every fare is doubled passes.
 - The first two files never change. So 26 hours after the first load, the check for new rows starts to warn. That is correct.
 - `airflow-init` ends with "init complete" even if it could not reach the database. `docker compose ps` then

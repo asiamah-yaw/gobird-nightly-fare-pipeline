@@ -30,7 +30,7 @@ for node in parents:
         elif held:
             group = "FAILS BEFORE THE FIGURES. Held back at the last good night: " + ", ".join(held)
         else:
-            group = "FAILS AFTER THE FIGURES. The run fails and an email is sent, but the figures are already new"
+            group = "FAILS AFTER THE FIGURES. The table is new, and the morning page says not to use it"
         groups.setdefault(group, []).append(nodes[node]["name"])
 for group, names in sorted(groups.items(), key=lambda item: (item[0].startswith("WARNS"), item[0])):
     print(f"{group} ({len(names)} checks)")

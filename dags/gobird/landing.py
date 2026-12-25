@@ -69,12 +69,16 @@ def land_file(path, consolidator, run_id):
         # Two runs with the same file wait for each other here.
         cursor.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (checked.sha256,))
         cursor.execute(
-            "SELECT landing_id, withdrawn_files.reason FROM raw.landing_log LEFT JOIN raw.withdrawn_files USING (landing_id) "
+            "SELECT landing_id, withdrawn_files.reason, source_file FROM raw.landing_log LEFT JOIN raw.withdrawn_files USING (landing_id) "
             "WHERE status = 'loaded' AND source_system = %s AND content_sha256 = %s",
             (consolidator.source_system, checked.sha256))
         earlier = cursor.fetchone()
         if earlier and earlier[1]:
             reason = f"{path.name}: this content was taken out: {earlier[1]}. It needs a corrected file."
+            return _write_log(cursor, {**entry, "status": "refused", "reason": reason})
+        if earlier and earlier[2] != path.name:
+            reason = (f"{path.name}: this is the same file as {earlier[2]}, which we already have. "
+                      "It brought nothing new, so the bookings of this file are missing.")
             return _write_log(cursor, {**entry, "status": "refused", "reason": reason})
         if earlier:
             reason = f"Same content as landing {earlier[0]}, so nothing was loaded."

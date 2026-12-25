@@ -1,4 +1,5 @@
 -- Average total fare for each booking, in taka. Refunds and other currencies are counted beside it.
+-- It waits for the checks on the values we could not use: {{ ref('quarantine') }}
 select
     f.airline_code,
     coalesce(a.airline_name, f.airline_code) as airline_name,

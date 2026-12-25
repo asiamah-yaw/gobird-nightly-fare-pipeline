@@ -6,6 +6,7 @@ import psycopg2
 import streamlit as st
 
 NAMES = {"consolidator_a": "Consolidator A", "consolidator_b": "Consolidator B"}
+TITLES = {"average_fare_by_airline": "Average fare by airline", "popular_routes": "Most popular routes", "fares_by_season": "Fares by season"}
 
 # For each consolidator: the newest day with a file in the figures, and what is missing from them.
 # A file that was refused or taken out is solved when a file with the same name is loaded later. A missing day or hour is
@@ -51,7 +52,20 @@ def read(query):
         connection.close()
 
 
-def last_night():
+def failed_checks():
+    """Say which tables a check has stopped. Returns False if there are none."""
+    if not read("select to_regclass('test_failures.figure_status') is not null as there").there[0]:
+        return False        # before the first nightly run
+    stopped = read("select figure, state, failed_checks from test_failures.figure_status where state <> 'good' order by figure")
+    for row in stopped.itertuples():
+        if row.state == "do not use":
+            st.error(f"Do not use \"{TITLES[row.figure]}\" today. A check on the finished table failed: {row.failed_checks}.")
+        else:
+            st.error(f"\"{TITLES[row.figure]}\" still shows the last good night, because a check failed: {row.failed_checks}.")
+    return len(stopped) > 0
+
+
+def last_night(stopped):
     days = read(COMPLETE)
     for row in days.itertuples():
         name = NAMES[row.source_system]
@@ -61,7 +75,7 @@ def last_night():
             st.warning(f"{name}: {row.waiting} arrived, but it is not in these numbers yet.")
         elif row.newest_day < days.newest_day.max():
             st.warning(f"{name}: its newest file is for {row.newest_day:%d %B %Y}, older than the other one.")
-        else:
+        elif not stopped:
             st.success(f"{name}: complete up to {row.newest_day:%d %B %Y}.")
 
 
@@ -70,7 +84,7 @@ def taka(*columns):
 
 
 def fares():
-    st.header("Average fare by airline")
+    st.header(TITLES["average_fare_by_airline"])
     table = read("select airline_name, average_fare, bookings, average_fare_a, average_fare_b, bookings_b "
                  "from mart.average_fare_by_airline order by average_fare desc")
     table.columns = ["Airline", "Average fare (taka)", "Bookings", "Consolidator A (taka)", "Consolidator B (taka)", "Bookings from B"]
@@ -80,14 +94,14 @@ def fares():
 
 
 def routes():
-    st.header("Most popular routes")
+    st.header(TITLES["popular_routes"])
     table = read("select place, route, bookings, bookings_a, bookings_b from mart.popular_routes where place <= 10 order by place")
     table.columns = ["Place", "Route", "Bookings", "Consolidator A", "Consolidator B"]
     st.dataframe(table, hide_index=True, column_config=taka(*table.columns[2:]))
 
 
 def seasons():
-    st.header("Fares by season")
+    st.header(TITLES["fares_by_season"])
     table = read("select season, starts_on, ends_on, average_fare, percent_above_ordinary_days, bookings, still_being_booked "
                  "from mart.fares_by_season where starts_on is not null or season = 'Ordinary days' order by starts_on nulls first")
     done = table[table.still_being_booked.isna() | (table.still_being_booked == False)]      # noqa: E712
@@ -101,7 +115,7 @@ def seasons():
 
 st.set_page_config(page_title="GoBird morning numbers", layout="wide")
 st.title("GoBird morning numbers")
-last_night()
+last_night(failed_checks())
 fares()
 routes()
 seasons()

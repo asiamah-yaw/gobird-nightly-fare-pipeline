@@ -66,13 +66,28 @@ class WithOwnDatabase(unittest.TestCase):
 
 
 class Faults(WithOwnDatabase):
+    def routes(self):
+        return run_sql("SELECT sum(bookings) FROM mart.popular_routes")
+
+    def status(self):
+        return dict(run_sql("SELECT figure, state FROM test_failures.figure_status"))
+
     def test_faults_are_caught(self):
+        figures = ("average_fare_by_airline", "fares_by_season", "popular_routes")
         a = [{"ref": f"GB47000{n}"} for n in range(1, 6)]
         b = [{"ref": f"FA-9500{n}"} for n in range(1, 6)]
 
         with self.subTest("a good day raises nothing"):
             self.send(dt.date(2026, 9, 6), a, b)
             self.assertEqual(self.dbt("build"), {})
+            self.assertEqual(self.status(), dict.fromkeys(figures, "good"))
+
+        with self.subTest("a finished table that lost bookings is named, and only that one"):
+            run_sql("DELETE FROM mart.popular_routes")
+            self.assertEqual(self.dbt("build", "--select", "routes_count_every_booking"), {"routes_count_every_booking": "fail"})
+            self.assertEqual(self.status(), {**dict.fromkeys(figures, "good"), "popular_routes": "do not use"})
+            self.dbt("build", "--select", "popular_routes")
+            self.assertEqual((self.status(), self.routes()), (dict.fromkeys(figures, "good"), [(10,)]))
 
         with self.subTest("each fault in the next day's files is named"):
             self.send(dt.date(2026, 9, 7),
@@ -92,6 +107,13 @@ class Faults(WithOwnDatabase):
             })
             # None of the bookings disappeared, whatever was wrong with them.
             self.assertEqual(run_sql("SELECT count(*) FROM mart.fct_bookings"), [(19,)])
+
+        with self.subTest("the figures stay at the last good night, and say so"):
+            self.assertEqual(self.routes(), [(10,)])
+            self.assertEqual(self.status(), dict.fromkeys(figures, "held back"))
+            run_sql("UPDATE test_failures.figure_status SET state = 'do not use' WHERE figure = 'popular_routes'")
+            self.dbt("build", "--exclude", "test_type:unit")
+            self.assertEqual(self.status()["popular_routes"], "do not use")     # the table is still the wrong one
 
         with self.subTest("a booking lost on the way is noticed"):
             run_sql("DELETE FROM mart.fct_bookings WHERE booking_ref = 'GB470001'")

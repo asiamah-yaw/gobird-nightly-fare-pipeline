@@ -25,6 +25,8 @@ models:
       +schema: mart
       +materialized: table
 
+on-run-end: "{{ write_figure_status() }}"
+
 seeds:
   gobird:
     +schema: staging
