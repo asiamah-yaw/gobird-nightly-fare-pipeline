@@ -19,3 +19,7 @@ sources:
         config:
           freshness: null
         description: One row for every file in every run, loaded, skipped or refused, with the reason.
+      - name: withdrawn_files
+        config:
+          freshness: null
+        description: Loaded files that a person took out of the figures, with the reason. Their rows stay in raw.

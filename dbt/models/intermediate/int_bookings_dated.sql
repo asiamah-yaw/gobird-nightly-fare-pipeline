@@ -7,8 +7,9 @@ with two_way as (
 ),
 
 limits as (
-    -- A: between the clear dates of the booking numbers below and above.
-    -- B: inside the clear dates of the same file, because its numbers are not in date order.
+    -- A: between the clear dates of the booking numbers below and above. The newest numbers have none above, so
+    -- there the file sets the last day.
+    -- B: inside the days of the same file, because its numbers are not in date order.
     select
         t.*,
         case when t.source_system = 'consolidator_a'
@@ -16,7 +17,8 @@ limits as (
             else f.first_booking_date end as earliest,
         case when t.source_system = 'consolidator_a'
             then (select min(n.booking_date) from {{ ref('int_booking_number_dates') }} as n where n.highest_number >= t.booking_number)
-            else f.last_booking_date end as latest
+        end as next_clear_date,
+        f.last_booking_date
     from two_way as t
     join {{ ref('int_files') }} as f using (landing_id)
 ),
@@ -26,7 +28,7 @@ booked as (
         r.*,
         f.file_date,
         coalesce(r.booking_date_clear,
-                 {{ only_reading_between('booking', 'l.earliest', 'l.latest') }}) as booking_date
+                 {{ only_reading_between('booking', 'l.earliest', 'coalesce(l.next_clear_date, l.last_booking_date)') }}) as booking_date
     from {{ ref('int_booking_rows') }} as r
     join {{ ref('int_files') }} as f on f.landing_id = r.landing_id
     left join limits as l on l.booking_ref = r.booking_ref and l.landing_id = r.landing_id

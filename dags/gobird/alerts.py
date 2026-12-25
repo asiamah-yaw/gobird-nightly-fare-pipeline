@@ -8,12 +8,20 @@ from airflow.providers.smtp.hooks.smtp import SmtpHook
 LOOK_FIRST = {
     "land": "Each file has its own step, so this one does not stop the other. Files we refused are in raw.landing_log. "
             "If the file is late, put it in the data folder and clear this task. "
-            "If it is broken, ask the consolidator to send it again.",
+            "If it is broken, ask the consolidator to send it again. "
+            "If the columns changed, follow runbooks/changed_layout.md. For any other bad file, runbooks/junk_file.md.",
     "check_file_names": "Rename the file to the agreed form, or take it out of the data folder. Then clear this task.",
     "check_freshness": "The consolidator may have sent nothing, or the same file again. Compare the file with "
                        "raw.landing_log, then call them.",
     "build_tables": "Start with the first line above. A failed test names the rule that broke. The rows behind it "
-                    "are in mart.quarantine. Tables that depend on it still show the last good night.",
+                    "are in mart.quarantine. Tables that depend on it still show the last good night. "
+                    "If the rule is fares_are_in_the_usual_range, follow runbooks/junk_file.md.",
+    "retry": "Nothing yet. The step starts again by itself in a minute, and nothing half-done was saved. A second email comes "
+             "if it fails for good. No second email and a green run in Airflow means it recovered. "
+             "Follow runbooks/killed_run.md.",
+    "scheduler_down": "Start it again with docker compose up -d. The tables still show the last good night. "
+                      "Follow runbooks/killed_run.md.",
+    "scheduler_back": "Open Airflow and see that last night's run turns green. Then follow the last part of runbooks/killed_run.md.",
     "warnings": "The tables were built. Look at the first line above today, before it becomes a wrong number.",
 }
 
@@ -32,7 +40,16 @@ def send(subject, problem, step, run="", link=""):
 
 def task_failed(context):
     """Airflow calls this when a task has failed for good."""
+    step = context["ti"].task_id
+    _send_about(context, f"FAILED: {step}", "land" if step.startswith("land_") else step)
+
+
+def task_will_retry(context):
+    """Airflow calls this when a task broke off and will be tried again, also after the machine went down."""
+    _send_about(context, f"Interrupted, trying again: {context['ti'].task_id}", "retry")
+
+
+def _send_about(context, subject, step):
     ti = context["ti"]
-    send(f"FAILED: {ti.task_id}", str(context.get("exception") or "The task stopped without a message."),
-         step="land" if ti.task_id.startswith("land_") else ti.task_id,
+    send(subject, str(context.get("exception") or "The step was cut off without a message."), step,
          run=f"{context['run_id']}, try {ti.try_number}", link=ti.log_url)

@@ -49,12 +49,12 @@ ALL = (CONSOLIDATOR_A, CONSOLIDATOR_B)
 #   fares_consolidator_a_2026-09-06T14.csv   one file for an hour of a day
 FILE_NAME = re.compile(
     r"(?P<stem>" + "|".join(c.file_stem for c in ALL) + r")"
-    r"(_(?P<date>\d{4}-\d{2}-\d{2})(T([01]\d|2[0-3]))?)?\.csv"
+    r"(_(?P<date>\d{4}-\d{2}-\d{2})(T(?P<hour>[01]\d|2[0-3]))?)?\.csv"
 )
 
 
 def identify(file_name):
-    """Return (consolidator, date in the name or None), or None for an unknown name."""
+    """Return (consolidator, date, hour), or None for an unknown name. Date and hour are None if the name has none."""
     match = FILE_NAME.fullmatch(file_name)
     if match is None:
         return None
@@ -62,4 +62,5 @@ def identify(file_name):
         date = dt.date.fromisoformat(match["date"]) if match["date"] else None
     except ValueError:      # a date that does not exist, such as 2026-02-31
         return None
-    return next(c for c in ALL if c.file_stem == match["stem"]), date
+    hour = int(match["hour"]) if match["hour"] else None
+    return next(c for c in ALL if c.file_stem == match["stem"]), date, hour

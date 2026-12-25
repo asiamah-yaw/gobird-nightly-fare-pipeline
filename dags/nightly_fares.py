@@ -32,6 +32,7 @@ def data_date(data_interval_start):
         "retry_delay": dt.timedelta(minutes=1),
         "execution_timeout": dt.timedelta(minutes=20),      # a slow step ends in an email, not in silence
         "on_failure_callback": alerts.task_failed,
+        "on_retry_callback": alerts.task_will_retry,
     },
     params={"full_rebuild": Param(False, type="boolean", description="Work out every booking again")},
     tags=["gobird"],
@@ -41,9 +42,13 @@ def nightly_fares():
 
     def land(consolidator):
         @task(task_id=f"land_{consolidator.source_system}")
-        def load(data_interval_start=None, run_id=None):
+        def load(data_interval_start=None, data_interval_end=None, run_id=None):
+            day = data_date(data_interval_start)
+            end = data_interval_end.in_timezone(DHAKA) if data_interval_end else None
+            # In the middle of the day, with an hourly schedule, only the hours so far can be missing.
+            hours_due = end.hour if end and end.date() == day else 24
             try:
-                landing.land(consolidator, data_date(data_interval_start), run_id)
+                landing.land(consolidator, day, run_id, hours_due)
             except BadFile as problem:      # trying again would read the same bad file
                 raise AirflowFailException(str(problem)) from problem
         return load()

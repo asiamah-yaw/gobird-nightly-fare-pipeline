@@ -18,36 +18,41 @@ from test_landing import HEADER, run_sql
 
 from gobird import landing, settings
 from gobird.consolidators import CONSOLIDATOR_A, CONSOLIDATOR_B
+from gobird.file_checks import BadFile
 
-TEST_DB = "gobird_dbt_test"
 A = "{ref},{booked},{code},Emirates,Dhaka,{to},{leaves},,Economy,{base},90,10,{total},BDT,1,web"
-B = "{ref},{booked},EK,DAC,DXB,{leaves},,Y,1000,90,10,1100,BDT,1,FLYASIA"
+B = "{ref},{booked},EK,DAC,DXB,{leaves},,Y,1000,90,10,{b_total},BDT,1,FLYASIA"
 GOOD = {"booked": "2026-09-06", "leaves": "2026-10-20", "code": "EK", "to": "Dubai",
-        "base": 900, "total": 1000}
+        "base": 900, "total": 1000, "b_total": 1100}
 
 
 class WithOwnDatabase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        run_sql(f"DROP DATABASE IF EXISTS {TEST_DB}")
-        run_sql(f"CREATE DATABASE {TEST_DB}")
-        cls.addClassCleanup(run_sql, f"DROP DATABASE {TEST_DB}")     # runs last, when we are out of it
+        name = f"gobird_test_{cls.__name__.lower()}"        # one each, so the classes can run side by side
+        run_sql(f"DROP DATABASE IF EXISTS {name}")
+        run_sql(f"CREATE DATABASE {name}")
+        cls.addClassCleanup(run_sql, f"DROP DATABASE {name}")        # runs last, when we are out of it
         cls.work = pathlib.Path(tempfile.mkdtemp())
         cls.addClassCleanup(shutil.rmtree, cls.work)
         (cls.work / "data").mkdir()
-        for patch in (mock.patch.dict(os.environ, GOBIRD_DB_NAME=TEST_DB, DBT_TARGET_PATH=str(cls.work),
+        for patch in (mock.patch.dict(os.environ, GOBIRD_DB_NAME=name, DBT_TARGET_PATH=str(cls.work),
                                       DBT_LOG_PATH=str(cls.work)),
                       mock.patch.object(settings, "DATA_DIR", cls.work / "data")):
             patch.start()
             cls.addClassCleanup(patch.stop)
         run_sql("CREATE SCHEMA raw")
 
-    def send(self, day, a_rows, b_rows):
+    def send(self, day, a_rows, b_rows, hour=None):
         for consolidator, line, rows in ((CONSOLIDATOR_A, A, a_rows), (CONSOLIDATOR_B, B, b_rows)):
             header = HEADER if consolidator is CONSOLIDATOR_B else ",".join(CONSOLIDATOR_A.columns)
             text = "\n".join([header, *(line.format(**{**GOOD, **row}) for row in rows)]) + "\n"
-            (settings.DATA_DIR / f"{consolidator.file_stem}_{day}.csv").write_text(text)
-            landing.land(consolidator, day, "test")
+            (settings.DATA_DIR / f"{consolidator.file_stem}_{day}{'' if hour is None else f'T{hour:02}'}.csv").write_text(text)
+            landing.land(consolidator, day, "test", hours_due=0)
+
+    def build(self, *options):
+        """Only the tables, for tests that look at the rows and not at the dbt tests."""
+        return self.dbt("build", "--exclude-resource-type", "test", "--exclude-resource-type", "unit_test", *options)
 
     def dbt(self, *command):
         """Run dbt and return the names of the tests that failed or warned."""
@@ -101,6 +106,35 @@ class Faults(WithOwnDatabase):
             self.assertEqual(names, [("Emirates", False), ("Emirates Airline", True)])
 
 
+class OddFares(WithOwnDatabase):
+    def averages(self):
+        return run_sql("SELECT average_fare_b, bookings_b FROM mart.average_fare_by_airline")
+
+    def test_a_file_with_odd_fares_never_reaches_the_figures(self):
+        """Every fare is 100 times too high, as if sent in paisa. Each row looks fine on its own."""
+        name = "fares_consolidator_b_2026-09-07.csv"
+        self.send(dt.date(2026, 9, 6), [{"ref": f"GB47000{n}"} for n in range(9)], [{"ref": f"FA-9500{n}"} for n in range(9)])
+        self.dbt("build", "--exclude", "test_type:unit")
+        good = self.averages()
+        a = [{"ref": f"GB47001{n}", "booked": "2026-09-07"} for n in range(5)]
+        self.send(dt.date(2026, 9, 7), a, [{"ref": f"FA-9501{n}", "booked": "2026-09-07", "b_total": 110000} for n in range(5)])
+        with self.subTest("the check stops the tables behind it"):
+            self.assertEqual(self.dbt("build", "--exclude", "test_type:unit"), {"fares_are_in_the_usual_range": "fail"})
+            self.assertEqual(self.averages(), good)
+        with self.subTest("a file taken out leaves nothing behind"):
+            self.assertEqual(landing.withdraw(name, "fares in paisa"), 5)
+            with self.assertRaisesRegex(BadFile, "taken out: fares in paisa"):
+                landing.land(CONSOLIDATOR_B, dt.date(2026, 9, 7), "test")       # the bad file is still in the folder
+            self.send(dt.date(2026, 9, 7), a, [{"ref": f"FA-9501{n}", "booked": "2026-09-07"} for n in range(4)])
+            self.assertEqual(self.dbt("build", "--exclude", "test_type:unit"), {})
+            self.assertEqual(self.averages(), [(1100, 13)])
+        with self.subTest("a file that was already counted needs a full rebuild, and a normal run says so"):
+            landing.withdraw(name, "a wrong file")
+            self.assertEqual(self.dbt("build", "--exclude", "test_type:unit"), {"every_raw_row_is_accounted_for": "fail"})
+            self.dbt("build", "--exclude", "test_type:unit", "--full-refresh")
+            self.assertEqual(self.averages(), good)
+
+
 class NormalRuns(WithOwnDatabase):
     def bookings(self):
         return run_sql("SELECT booking_ref, total_fare, rows_received, booking_date, source_file "
@@ -111,7 +145,7 @@ class NormalRuns(WithOwnDatabase):
         self.send(dt.date(2026, 9, 6),
                   [{"ref": f"GB47000{n}"} for n in range(1, 6)] + [{"ref": "GB470100", "booked": "07/09/2026"}],
                   [{"ref": f"FA-9500{n}"} for n in range(1, 6)])
-        self.dbt("build")
+        self.build()
         self.assertIn(("GB470100", 1000, 1, None, "fares_consolidator_a_2026-09-06.csv"), self.bookings())
         for table in ("raw.consolidator_a", "raw.consolidator_b", "mart.fct_bookings", "staging.int_booking_rows",
                       "staging.int_bookings_dated"):
@@ -119,14 +153,14 @@ class NormalRuns(WithOwnDatabase):
             run_sql(f"UPDATE {table} SET {column} = {column} - interval '10 days'")
         self.send(dt.date(2026, 9, 7), [{"ref": "GB470099", "booked": "2026-09-07"}],
                   [{"ref": "FA-95006", "booked": "2026-09-07"}])
-        self.dbt("build")
+        self.build()
 
         with self.subTest("only new, changed and unsettled bookings are worked out again"):
             self.send(dt.date(2026, 9, 8),
                       [{"ref": "GB470001", "base": 1900, "total": 2000},             # a new fare for an old booking
                        {"ref": "GB470101", "booked": "2026-09-08"}],
                       [{"ref": "FA-95007", "booked": "2026-09-08"}])
-            self.dbt("build")
+            self.build()
             # The three above, the two of the night before, and GB470100. The other nine are left alone.
             self.assertEqual(self.rows_written["fct_bookings"], 6)
             found = {row[0]: row[1:] for row in self.bookings()}
@@ -138,15 +172,42 @@ class NormalRuns(WithOwnDatabase):
             self.send(dt.date(2026, 9, 5), [{"ref": "GB470001", "base": 400, "total": 500},
                                             {"ref": "GB470000", "booked": "2026-09-05"}],
                       [{"ref": "FA-95000", "booked": "2026-09-05"}])
-            self.dbt("build")
+            self.build()
             found = {row[0]: row[1:] for row in self.bookings()}
             self.assertEqual(found["GB470001"], (2000, 3, dt.date(2026, 9, 6), "fares_consolidator_a_2026-09-08.csv"))
             self.assertIn("GB470000", found)
 
         with self.subTest("a full rebuild changes nothing"):
             before = self.bookings()
-            self.dbt("build", "--full-refresh")
+            self.build("--full-refresh")
             self.assertEqual(self.bookings(), before)
+
+
+class OneDayFiles(WithOwnDatabase):
+    def test_the_file_date_settles_two_way_dates(self):
+        """In the first 12 days of a month every date like 06-09-2026 has two readings."""
+        texts = ["06-09-2026", "09-06-2026", "06/09/2026", "05-09-2026"]
+        self.send(dt.date(2026, 9, 6), [{"ref": "GB470001", "booked": "06/09/2026"}, {"ref": "GB470000"}],
+                  [{"ref": f"FA-9500{n}", "booked": text} for n, text in enumerate(texts)])
+        # A booking from June in a file of 8 September: the clear date shows the file holds old bookings too.
+        self.send(dt.date(2026, 9, 8), [{"ref": "GB470002", "booked": "2026-09-08"}],
+                  [{"ref": "FA-95010", "booked": "2026-05-20"}, {"ref": "FA-95011", "booked": "08-06-2026"},
+                   *({"ref": f"FA-9502{n}", "booked": "2026-09-08"} for n in range(4))])
+        self.build()
+        found = dict(run_sql("SELECT booking_ref, booking_date::text || ' ' || booking_date_status FROM mart.fct_bookings"))
+        self.assertEqual({ref: found[ref] for ref in ("GB470001", "FA-95000", "FA-95001", "FA-95002", "FA-95003")},
+                         {"GB470001": "2026-09-06 INFERRED", "FA-95000": "2026-09-06 INFERRED",
+                          "FA-95001": "2026-09-06 INFERRED", "FA-95002": "2026-09-06 INFERRED",
+                          "FA-95003": "2026-09-05 INFERRED"})
+        self.assertIsNone(found["FA-95011"])        # 8 June or 6 August: both fit, so it stays unknown
+
+    def test_the_quarantine_limit_counts_the_whole_day(self):
+        """One bad row in eight is a normal day, also when it sits in an hour with only two rows."""
+        day = dt.date(2026, 9, 10)
+        self.send(day, [{"ref": f"GB48000{n}"} for n in range(6)], [{"ref": f"FA-9600{n}"} for n in range(6)], hour=0)
+        self.send(day, [{"ref": "GB480006", "to": "Nowhere"}, {"ref": "GB480007"}], [{"ref": "FA-96006"}], hour=1)
+        self.build()
+        self.assertEqual(self.dbt("test", "--select", "quarantine_has_not_jumped"), {})
 
 
 if __name__ == "__main__":

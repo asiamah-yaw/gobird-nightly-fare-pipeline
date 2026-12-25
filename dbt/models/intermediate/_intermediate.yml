@@ -4,7 +4,7 @@ models:
   - name: int_booking_rows
     description: Both consolidators in one shape, one row for each raw row, with each value read as a date, number or name.
   - name: int_files
-    description: One row for each loaded file, with its date and the range of its clear booking dates.
+    description: One row for each loaded file, with its date and the days its bookings can be from.
     columns:
       - name: landing_id
         data_tests: [unique, not_null]

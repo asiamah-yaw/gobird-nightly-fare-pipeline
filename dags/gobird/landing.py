@@ -4,7 +4,9 @@ Safe to repeat: the same content is loaded once. If a file changes, the new
 version is added beside the old one, so nothing we were sent is ever lost.
 Every file in every run leaves one row in raw.landing_log.
 
-By hand:  python -m gobird.landing --date 2026-09-05
+By hand, in the dags folder of the scheduler container:
+    python -m gobird.landing --date 2026-09-05
+    python -m gobird.landing --take-out fares_consolidator_b_2026-09-05.csv --reason "fares in paisa"
 """
 import argparse
 import csv
@@ -67,10 +69,13 @@ def land_file(path, consolidator, run_id):
         # Two runs with the same file wait for each other here.
         cursor.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (checked.sha256,))
         cursor.execute(
-            "SELECT landing_id FROM raw.landing_log "
+            "SELECT landing_id, withdrawn_files.reason FROM raw.landing_log LEFT JOIN raw.withdrawn_files USING (landing_id) "
             "WHERE status = 'loaded' AND source_system = %s AND content_sha256 = %s",
             (consolidator.source_system, checked.sha256))
         earlier = cursor.fetchone()
+        if earlier and earlier[1]:
+            reason = f"{path.name}: this content was taken out: {earlier[1]}. It needs a corrected file."
+            return _write_log(cursor, {**entry, "status": "refused", "reason": reason})
         if earlier:
             reason = f"Same content as landing {earlier[0]}, so nothing was loaded."
             return _write_log(cursor, {**entry, "status": "skipped", "reason": reason})
@@ -139,17 +144,45 @@ class _RowStream(io.TextIOBase):
         return piece
 
 
-def land(consolidator, run_date, run_id):
+def land(consolidator, run_date, run_id, hours_due=24):
     """Land every file one consolidator sent for a date. Good files land even if another is refused."""
     create_raw_tables()
     paths = files_for(consolidator, run_date)
-    if not paths:
-        name = f"{consolidator.file_stem}_{run_date}.csv"
-        entries = [_log_refusal({"source_system": consolidator.source_system, "source_file": name,
-                                 "run_id": run_id, "reason": f"{name}: the file did not arrive."})]
-    else:
-        entries = [land_file(path, consolidator, run_id) for path in paths]
+    entries = [land_file(path, consolidator, run_id) for path in paths]
+    problem = _what_is_missing(consolidator, run_date, hours_due)
+    if problem:
+        entries.append(_log_refusal({"source_system": consolidator.source_system, "run_id": run_id,
+                                     "source_file": f"{consolidator.file_stem}_{run_date}.csv",
+                                     "reason": problem}))
     return _report(entries)
+
+
+def _what_is_missing(consolidator, run_date, hours_due):
+    """None if the day is complete. Once files come with a date in their name, every day must have one."""
+    known = [found for found in (identify(path.name) for path in settings.DATA_DIR.iterdir()) if found]
+    files = [(date, hour) for owner, date, hour in known if owner is consolidator]
+    hours = {hour for date, hour in files if date == run_date}
+    name = f"{consolidator.file_stem}_{run_date}"
+    if not hours and (not files or any(date for date, _ in files)):
+        return f"{name}.csv: the file did not arrive."
+    gaps = [f"{hour:02}" for hour in range(hours_due) if hour not in hours]
+    if hours and None not in hours and gaps:        # None is a file for the whole day
+        return f"{name}: no file for hour {', '.join(gaps)}."
+    return None
+
+
+def withdraw(source_file, reason):
+    """Take the newest version of a loaded file out of every table dbt builds. Returns its number of rows."""
+    with closing(settings.connect()) as connection, connection, connection.cursor() as cursor:
+        cursor.execute(
+            "INSERT INTO raw.withdrawn_files (landing_id, reason) "
+            "SELECT max(landing_id), %s FROM raw.landing_log WHERE status = 'loaded' AND source_file = %s "
+            "HAVING max(landing_id) IS NOT NULL ON CONFLICT DO NOTHING RETURNING landing_id", (reason, source_file))
+        taken_out = cursor.fetchone()
+        if not taken_out:
+            raise LookupError(f"{source_file} is not loaded, or it was taken out before.")
+        cursor.execute("SELECT row_count FROM raw.landing_log WHERE landing_id = %s", taken_out)
+        return cursor.fetchone()[0]
 
 
 def refuse_unknown_files(run_id):
@@ -174,8 +207,18 @@ def _report(entries):
 def main():
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     parser = argparse.ArgumentParser()
-    parser.add_argument("--date", type=dt.date.fromisoformat, required=True)
-    run_date = parser.parse_args().date
+    what = parser.add_mutually_exclusive_group(required=True)
+    what.add_argument("--date", type=dt.date.fromisoformat, help="load the files of this day")
+    what.add_argument("--take-out", metavar="FILE", help="leave a loaded file out of the figures")
+    parser.add_argument("--reason", help="why the file is taken out")
+    args = parser.parse_args()
+    if args.take_out:
+        if not args.reason:
+            parser.error("--take-out needs a --reason")
+        log.info("%s is taken out: %s rows. Now run that night again. Use full_rebuild if its bookings were in the figures.",
+                 args.take_out, withdraw(args.take_out, args.reason))
+        return 0
+    run_date = args.date
     run_id = f"by hand for {run_date}"
     refused = False
     for step in [*(lambda c=c: land(c, run_date, run_id) for c in ALL), lambda: refuse_unknown_files(run_id)]:

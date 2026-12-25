@@ -40,10 +40,10 @@ def run_sql(statement, values=()):
 
 class FileNames(unittest.TestCase):
     def test_accepted_names(self):
-        for name, date in (("fares_consolidator_b.csv", None),
-                           ("fares_consolidator_b_2026-09-06.csv", dt.date(2026, 9, 6)),
-                           ("fares_consolidator_b_2026-09-06T14.csv", dt.date(2026, 9, 6))):
-            self.assertEqual(identify(name), (CONSOLIDATOR_B, date))
+        for name, date, hour in (("fares_consolidator_b.csv", None, None),
+                           ("fares_consolidator_b_2026-09-06.csv", dt.date(2026, 9, 6), None),
+                           ("fares_consolidator_b_2026-09-06T14.csv", dt.date(2026, 9, 6), 14)):
+            self.assertEqual(identify(name), (CONSOLIDATOR_B, date, hour))
 
     def test_other_names_are_unknown(self):
         for name in ("fares_consolidator_c.csv", "fares_consolidator_b_20260906.csv",
@@ -68,7 +68,7 @@ class Landing(unittest.TestCase):
 
     def setUp(self):
         landing.create_raw_tables()
-        run_sql("TRUNCATE raw.landing_log, raw.consolidator_a, raw.consolidator_b")
+        run_sql("TRUNCATE raw.withdrawn_files, raw.landing_log, raw.consolidator_a, raw.consolidator_b")
         self.folder = pathlib.Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.folder)
         patch = mock.patch.object(settings, "DATA_DIR", self.folder)
@@ -79,8 +79,8 @@ class Landing(unittest.TestCase):
         text = content or "\n".join([HEADER, *(ROW.format(n=n) for n in numbers)]) + "\n"
         (self.folder / name).write_bytes(text if isinstance(text, bytes) else text.encode())
 
-    def land(self, day=DAY):
-        return landing.land(CONSOLIDATOR_B, day, "test")
+    def land(self, day=DAY, **options):
+        return landing.land(CONSOLIDATOR_B, day, "test", **options)
 
     def rows(self):
         return run_sql("SELECT count(*) FROM raw.consolidator_b")[0][0]
@@ -131,7 +131,7 @@ class Landing(unittest.TestCase):
         self.send("fares_consolidator_b_2026-09-05T08.csv", 1)
         self.send("fares_consolidator_b_2026-09-05T09.csv", 2)
         self.send("fares_consolidator_b_2026-09-06.csv", 3)
-        self.land()
+        self.land(hours_due=0)
         self.assertEqual(run_sql("SELECT ref, _file_date FROM raw.consolidator_b ORDER BY ref"),
                          [("FA-90001", DAY), ("FA-90002", DAY)])
 
@@ -158,6 +158,27 @@ class Landing(unittest.TestCase):
     def test_missing_file_is_refused(self):
         self.refused(self.land, "did not arrive")
 
+    def test_a_day_without_a_file_is_noticed_beside_the_undated_file(self):
+        tomorrow = DAY + dt.timedelta(days=1)
+        self.send("fares_consolidator_b.csv", 1, 2)
+        self.land()
+        self.land(tomorrow)         # with only undated files, the freshness check watches for new rows
+        self.send("fares_consolidator_b_2026-09-05.csv", 3)
+        self.land()
+        self.refused(lambda: self.land(tomorrow), "2026-09-06.csv: the file did not arrive")
+        self.send("fares_consolidator_b_2026-09-06.csv", 4)
+        self.land(tomorrow)
+        self.assertEqual(self.rows(), 4)
+
+    def test_missing_hours_are_named(self):
+        for hour in range(24):
+            if hour not in (5, 17):
+                self.send(f"fares_consolidator_b_2026-09-05T{hour:02}.csv", hour)
+        with self.assertRaisesRegex(BadFile, "2026-09-05: no file for hour 05, 17"):
+            self.land()
+        self.assertEqual(self.rows(), 22)       # the hours that came are loaded
+        self.land(hours_due=5)      # at 05:00 nothing is missing yet
+
     def test_wrong_name_is_refused(self):
         self.send("fares_consolidator_b_20260905.csv", 1)
         self.refused(lambda: landing.refuse_unknown_files("test"), "not one we know")
@@ -166,7 +187,7 @@ class Landing(unittest.TestCase):
         self.send("fares_consolidator_b_2026-09-05T08.csv", 1)
         self.send("fares_consolidator_b_2026-09-05T09.csv", content="junk")
         with self.assertRaises(BadFile):
-            self.land()
+            self.land(hours_due=0)
         self.assertEqual((self.rows(), self.statuses()), (1, ["loaded", "refused"]))
 
     def test_a_crash_halfway_leaves_nothing_behind(self):

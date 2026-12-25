@@ -21,3 +21,4 @@ select
     _line_number as line_number,
     _loaded_at as loaded_at
 from {{ source('raw', 'consolidator_b') }}
+where _landing_id not in (select landing_id from {{ source('raw', 'withdrawn_files') }})

@@ -18,3 +18,10 @@ CREATE TABLE IF NOT EXISTS raw.landing_log (
 -- The database itself refuses a second load of the same content.
 CREATE UNIQUE INDEX IF NOT EXISTS landing_log_loaded_once
     ON raw.landing_log (source_system, content_sha256) WHERE status = 'loaded';
+
+-- Files a person took out after they were loaded. Their rows stay in raw, and dbt leaves them out.
+CREATE TABLE IF NOT EXISTS raw.withdrawn_files (
+    landing_id   bigint      PRIMARY KEY REFERENCES raw.landing_log,
+    reason       text        NOT NULL,
+    withdrawn_at timestamptz NOT NULL DEFAULT now()
+);

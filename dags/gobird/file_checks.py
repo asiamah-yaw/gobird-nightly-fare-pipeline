@@ -71,6 +71,9 @@ def _check_header(path, header, consolidator):
         return
     missing = [c for c in expected if c not in header]
     extra = [c for c in header if c not in expected]
+    if len(missing) == len(expected):
+        start = " ".join(",".join(header).split())[:60]
+        raise BadFile(f"{path.name}: this is not a booking file. It starts with: {start}")
     if missing or extra:
         detail = f"Missing: {missing or 'none'}. Unexpected: {extra[:20] or 'none'}."
     else:

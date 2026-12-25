@@ -163,6 +163,8 @@ services:
         condition: service_healthy
       airflow-init:
         condition: service_completed_successfully
+      airflow-apiserver:      # every step reports to it, so steps started earlier would fail once
+        condition: service_healthy
 
   airflow-dag-processor:
     <<: *airflow-common
@@ -195,6 +197,18 @@ services:
       <<: *airflow-depends-on
       airflow-init:
         condition: service_completed_successfully
+
+  watchdog:
+    # Sends the email the scheduler cannot send when it is down itself.
+    <<: *airflow-common
+    entrypoint: ["python", "-m", "gobird.watchdog"]
+    working_dir: /opt/airflow/dags
+    restart: unless-stopped
+    depends_on:
+      mailpit:
+        condition: service_healthy
+      airflow-scheduler:
+        condition: service_healthy
 
 volumes:
   pgdata:

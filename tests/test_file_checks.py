@@ -49,7 +49,7 @@ class FileChecks(unittest.TestCase):
         self.refuse(HEADER + "\n", "no bookings")
 
     def test_web_page_instead_of_csv(self):
-        self.refuse("<html><body>503 Service Unavailable</body></html>", "layout changed")
+        self.refuse("<html><body>503 Service Unavailable</body></html>", "not a booking file. It starts with: <html><body>503")
 
     def test_binary_content(self):
         self.refuse(b"\x89PNG\xff\xfe\x00\x01" * 50, "not a readable text file")
