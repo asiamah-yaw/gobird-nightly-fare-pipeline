@@ -1,0 +1,36 @@
+Command: airflow dags trigger nightly_fares, then a count over dbt's own manifest.json and catalog.json
+Date: 2026-12-25
+Machine: Windows 11, Docker Desktop, 8 CPUs, 15.5 GB for Docker
+Run by: assisted run, owner to repeat
+
+1. THE NIGHTLY RUN MAKES THE PAGE
+dag_id task_id state start_date end_date
+nightly_fares publish_docs success 2026-12-25T07:31:16.518613+00:00 2026-12-25T07:31:21.554811+00:00
+nightly_fares mark_run_as_failed skipped 2026-12-25T07:31:21.669022+00:00 2026-12-25T07:31:21.669022+00:00
+nightly_fares check_file_names success 2026-12-25T07:30:38.879067+00:00 2026-12-25T07:30:43.472535+00:00
+nightly_fares land_consolidator_b success 2026-12-25T07:30:38.878494+00:00 2026-12-25T07:30:43.517123+00:00
+nightly_fares land_consolidator_a success 2026-12-25T07:30:38.877891+00:00 2026-12-25T07:30:43.862950+00:00
+nightly_fares check_freshness success 2026-12-25T07:30:44.208428+00:00 2026-12-25T07:30:53.350945+00:00
+nightly_fares build_tables success 2026-12-25T07:30:44.208707+00:00 2026-12-25T07:31:15.469930+00:00
+
+The page answers at http://localhost:8090 with 2649793 bytes. Only this page is served:
+  /manifest.json gives 404
+  /../profiles.yml gives 404
+  /../../profiles.yml gives 404
+
+2. EVERY MART TABLE AND COLUMN HAS A DESCRIPTION
+model average_fare_by_airline | described | 11 of 11 columns
+model fares_by_season | described | 19 of 19 columns
+model fct_bookings | described | 27 of 27 columns
+model popular_routes | described | 6 of 6 columns
+model quarantine | described | 8 of 8 columns
+
+3. EACH FIGURE GOES BACK TO BOTH RAW FILES (all raw tables upstream of it)
+average_fare_by_airline <- ['consolidator_a', 'consolidator_b', 'landing_log', 'withdrawn_files']
+fares_by_season <- ['consolidator_a', 'consolidator_b', 'landing_log', 'withdrawn_files']
+fct_bookings <- ['consolidator_a', 'consolidator_b', 'landing_log', 'withdrawn_files']
+popular_routes <- ['consolidator_a', 'consolidator_b', 'landing_log', 'withdrawn_files']
+quarantine <- ['consolidator_a', 'consolidator_b', 'landing_log', 'withdrawn_files']
+
+4. WHAT lineage.jpg SHOWS, left to right, for average_fare_by_airline
+raw.consolidator_a, raw.consolidator_b, raw.withdrawn_files -> stg_consolidator_a, stg_consolidator_b, city_spellings -> int_booking_rows (with raw.landing_log) -> int_booking_number_dates, int_files -> int_bookings_dated -> fct_bookings (with airlines, airline_history) -> average_fare_by_airline -> Rafiq's morning page

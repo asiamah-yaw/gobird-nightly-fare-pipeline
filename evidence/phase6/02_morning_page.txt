@@ -1,0 +1,106 @@
+Command: the morning page's own queries, run in its container and in two copies of the stack
+Date: 2026-12-25
+Machine: Windows 11, Docker Desktop, 8 CPUs, 15.5 GB for Docker
+Run by: assisted run, owner to repeat
+
+1. WHAT morning_page.jpg SHOWS, as text. The page read these rows from the three tables.
+
+source_system | newest_day | problem | waiting
+consolidator_a | 2026-09-05 |  | 
+consolidator_b | 2026-09-05 |  | 
+
+airline_name | average_fare | bookings | average_fare_a | average_fare_b | bookings_b
+Singapore Airlines | 55753 | 5311 | 55315 | 66187 | 214
+SriLankan Airlines | 55451 | 5377 | 55191 | 61500 | 222
+Etihad Airways | 55328 | 5108 | 55178 | 58954 | 203
+Novoair | 55305 | 5360 | 55018 | 62709 | 200
+Thai Airways | 55125 | 5389 | 55145 | 54606 | 205
+Emirates | 54982 | 5286 | 54518 | 65365 | 226
+US-Bangla Airlines | 54718 | 5326 | 54405 | 62178 | 214
+Air India | 54425 | 5186 | 54103 | 61732 | 219
+Saudia | 54413 | 5325 | 54120 | 61372 | 215
+Malaysia Airlines | 54196 | 5251 | 53422 | 71173 | 229
+Biman Bangladesh Airlines | 53889 | 5260 | 53610 | 62119 | 172
+Qatar Airways | 53463 | 5252 | 52838 | 68409 | 211
+
+place | route | bookings | bookings_a | bookings_b
+1 | Dhaka to Riyadh | 6005 | 5589 | 416
+2 | Dhaka to Doha | 5990 | 5593 | 397
+3 | Dhaka to Dubai | 5858 | 5434 | 424
+4 | Dhaka to Abu Dhabi | 5806 | 5418 | 388
+5 | Dhaka to Jeddah | 5744 | 5390 | 354
+6 | Cox's Bazar to Chattogram | 2268 | 2240 | 28
+7 | Chattogram to Sylhet | 2262 | 2229 | 33
+8 | Sylhet to Chattogram | 2222 | 2195 | 27
+9 | Chattogram to Cox's Bazar | 2216 | 2176 | 40
+10 | Sylhet to Cox's Bazar | 2191 | 2163 | 28
+
+season | starts_on | ends_on | average_fare | percent_above_ordinary_days | bookings | still_being_booked
+Ordinary days |  |  | 52820 |  | 57906 | 
+Winter holidays 2025-26 | 2025-12-20 | 2025-12-29 | 88921 | 68.3 | 1373 | False
+Eid-ul-Fitr 2026 | 2026-03-19 | 2026-03-23 | 93805 | 77.6 | 860 | False
+Eid-ul-Azha 2026 | 2026-05-26 | 2026-05-31 | 93584 | 77.2 | 903 | False
+Winter holidays 2026-27 | 2026-12-20 | 2026-12-29 | 59199 |  | 259 | True
+
+The page cannot change anything:
+delete from mart.popular_routes -> cannot execute DELETE in a read-only transaction
+
+2. WHAT THE PAGE SAYS WHEN SOMETHING IS MISSING
+Made-up rows, rolled back afterwards. "problem" becomes a red line, "waiting" a yellow one, neither a green one.
+1. After the three drills, everything repaired: nothing missing
+ source_system  | newest_day | problem | waiting 
+----------------+------------+---------+---------
+ consolidator_a | 2026-09-11 |         | 
+ consolidator_b | 2026-09-11 |         | 
+(2 rows)
+
+
+2. No file for 25 December, and hour 03 of 12 September never came: both named
+ source_system  | newest_day |                                                       problem                                                       | waiting 
+----------------+------------+---------------------------------------------------------------------------------------------------------------------+---------
+ consolidator_a | 2026-09-13 | fares_consolidator_a_2026-12-25.csv: the file did not arrive.                                                       | 
+ consolidator_b | 2026-09-13 | fares_consolidator_b_2026-09-12: no file for hour 03. fares_consolidator_b_2026-12-25.csv: the file did not arrive. | 
+(2 rows)
+
+
+3. A junk file: missing
+ source_system  | newest_day |      problem       | waiting 
+----------------+------------+--------------------+---------
+ consolidator_a | 2026-09-11 |                    | 
+ consolidator_b | 2026-09-11 | not a booking file | 
+(2 rows)
+
+
+4. A junk file, and another hour of that day loaded after it: still missing
+ source_system  | newest_day |      problem       | waiting 
+----------------+------------+--------------------+---------
+ consolidator_a | 2026-09-11 |                    | 
+ consolidator_b | 2026-09-11 | not a booking file | 
+(2 rows)
+
+
+5. The junk file was replaced, but dbt did not build yet: waiting
+ source_system  | newest_day | problem |               waiting               
+----------------+------------+---------+-------------------------------------
+ consolidator_a | 2026-09-11 |         | 
+ consolidator_b | 2026-09-11 |         | fares_consolidator_b_2026-09-12.csv
+(2 rows)
+
+
+6. A missing day whose hourly file came later: nothing missing
+ source_system  | newest_day | problem | waiting 
+----------------+------------+---------+---------
+ consolidator_a | 2026-09-11 |         | 
+ consolidator_b | 2026-09-11 |         | 
+(2 rows)
+
+
+7. A loaded file was taken out, no corrected file yet: missing
+ source_system  | newest_day |                                   problem                                    | waiting 
+----------------+------------+------------------------------------------------------------------------------+---------
+ consolidator_a | 2026-09-11 |                                                                              | 
+ consolidator_b | 2026-09-11 | fares_consolidator_b_2026-09-11.csv was taken out: fares 100 times too high. | 
+(2 rows)
+
+
+In my first version, case 2 was green: any later good file hid the missing day. Case 7 was green too.

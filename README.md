@@ -10,7 +10,7 @@ numbers each morning: average fare by airline, the most popular routes, and fare
 | Main finding | A writes some dates day first and some month first, in the same column. Read the wrong way, 2,461 rows land in the wrong month without an error. [Data findings](data_findings.md) |
 | Main numbers | 63,677 bookings, average fare 54,757 taka. On the Eid holidays fares are 77 to 78 percent above ordinary days. [The three tables](evidence/phase3/02_three_figures.txt) |
 | What I decided against | Cleaning the files before loading them. What a script drops cannot be shown later. [Memo to the contractor](etl_vs_elt_memo.md) |
-| Does it hold? | All 34 tests pass, three nights run twice gave the same figures, and three broken nights were noticed and repaired. [Tests](evidence/phase4/09_tests.txt), [change request](change_request.md), [incident log](incident_log.md) |
+| Does it hold? | A clean clone runs by itself and gives the same figures, all 34 tests pass, three nights run twice gave the same figures, and three broken nights were noticed and repaired. [Clean clone and tests](evidence/phase8/01_clean_clone.txt), [change request](change_request.md), [incident log](incident_log.md) |
 
 ## Status
 
@@ -21,8 +21,8 @@ numbers each morning: average fare by airline, the most popular routes, and fare
 | 2 | One shared shape, tests and quarantine | done, [build](evidence/phase2/07_dbt_build.txt), [tests](evidence/phase2/08_all_tests.txt), [quarantine](evidence/phase2/02_quarantine.txt) |
 | 3 | The three numbers, the nightly schedule and alerts | done, [numbers](evidence/phase3/02_three_figures.txt), [nightly run](evidence/phase3/08_nightly_run.txt), [alert emails](evidence/phase3/05_alert_emails.txt), [tests](evidence/phase3/06_all_tests.txt) |
 | 4 | Hourly files, a 10x file, a backfill and incident drills | done as a rehearsal, [change request](change_request.md), [incident log](incident_log.md), [tests](evidence/phase4/09_tests.txt) |
-| 6 | Lineage pages, decision records and the morning page | not started |
-| 8 | Client memo and a run from a clean clone | not started |
+| 6 | Lineage pages, decision records and the morning page | done, [lineage](evidence/phase6/01_lineage.txt), [morning page](evidence/phase6/02_morning_page.txt), [decisions](#decisions) |
+| 8 | Client memo, one improvement and a run from a clean clone | done, [memo to Rafiq](client_memo.md), [improvement](improvement.md), [clean clone](evidence/phase8/01_clean_clone.txt) |
 
 ## What you need
 
@@ -70,8 +70,8 @@ Tested on Windows 11. The Linux and macOS commands have not been run yet.
    python -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"
    ```
 
-3. If another program already uses port 5432, 8080 or 8025, change `POSTGRES_PORT`, `AIRFLOW_PORT` or
-   `MAILPIT_UI_PORT` in `.env`.
+3. If another program already uses port 5432, 8080, 8025, 8090 or 8501, change `POSTGRES_PORT`, `AIRFLOW_PORT`,
+   `MAILPIT_UI_PORT`, `DOCS_PORT` or `MORNING_PAGE_PORT` in `.env`.
 
 ## Start and check
 
@@ -80,8 +80,8 @@ docker compose up -d
 docker compose ps
 ```
 
-The first start also builds the image, which downloads more than 600 MB. Every service should then show
-`healthy`. On Windows, this does the same, waits for you and says so if a service crashes:
+The first start also builds the images, which downloads more than 600 MB. Every service should then run. The page services and the
+watchdog have no health check, and all others should show `healthy`. On Windows, this does the same, waits for you and says so if a service crashes:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\start.ps1
@@ -98,6 +98,10 @@ docker compose exec airflow-scheduler dbt debug --project-dir /opt/airflow/dbt
 |---|---|
 | Airflow, with the admin login from `.env` | http://localhost:8080 |
 | Mailpit, where every alert email arrives | http://localhost:8025 |
+| Morning page: Rafiq's three tables, and whether a file is missing from them | http://localhost:8501 |
+| Lineage: what every table and column means, and where it comes from | http://localhost:8090 |
+
+The last two are filled by the first nightly run. On the lineage page, open a table and press the round button at the bottom right to see its way back to the files.
 
 Stop with `docker compose stop`. Adding `-v` to `docker compose down` deletes the warehouse.
 
@@ -192,6 +196,19 @@ that the checks fail when they should:
 docker compose exec airflow-scheduler python -m unittest discover -s /opt/airflow/tests
 ```
 
+## Decisions
+
+| Record | The question |
+|---|---|
+| [ADR-001](decisions/ADR-001-layers.md) | Where the files go first, and where they are cleaned |
+| [ADR-002](decisions/ADR-002-one-shape-and-what-we-count.md) | How two files become one table, and what the three numbers mean |
+| [ADR-003](decisions/ADR-003-safe-to-run-again.md) | How a booking is never counted twice |
+| [ADR-004](decisions/ADR-004-what-a-normal-night-reads-again.md) | What a normal night reads again |
+| [ADR-005](decisions/ADR-005-dates-with-two-readings.md) | What to do with a date that can be read two ways |
+| [ADR-006](decisions/ADR-006-python-starts-dbt.md) | How Airflow starts dbt |
+
+The [memo to the contractor](etl_vs_elt_memo.md) answers the plan to clean the files before loading them.
+
 ## Data findings
 
 [data_findings.md](data_findings.md) lists every fault in both files, with its effect on Rafiq's numbers.
@@ -207,6 +224,7 @@ python evidence/run_queries.py phase3
 
 ## Known limits
 
+- The morning page and the lineage page have no login. Everyone on GoBird's network can read them, and nobody can change anything there.
 - A watchdog sends an email when the Airflow scheduler is down. When the whole computer or Docker is off, no email can be sent.
   If no new run shows in Airflow in the morning, look there first.
 - The check for impossible fares finds a file that is 10 times too high or too low. A file where every fare is doubled passes.
