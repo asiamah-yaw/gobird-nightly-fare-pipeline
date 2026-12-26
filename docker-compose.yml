@@ -113,7 +113,8 @@ services:
       - |
         mkdir -p /opt/airflow/{logs,dags,plugins,dbt,data}
         chown -R "${AIRFLOW_UID:-50000}:0" /opt/airflow/{logs,dags,plugins,dbt}
-        /entrypoint airflow version
+        # Sets up the database and the admin, then fails here if the database cannot be reached.
+        /entrypoint airflow db check || exit 1
         echo "dbt (separate venv):"
         /opt/dbt-venv/bin/dbt --version
         echo "init complete"

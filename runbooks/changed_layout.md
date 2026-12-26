@@ -22,6 +22,8 @@ You type every command in a terminal in the project folder. Change the date in t
    docker compose exec airflow-scheduler airflow backfill create --dag-id nightly_fares --from-date 2026-09-11T00:00:00+06:00 --to-date 2026-09-11T23:59:00+06:00 --reprocess-behavior completed
    ```
 
+   If it answers `AlreadyRunningBackfill`, an earlier backfill is not closed yet. Wait a minute and type it again.
+
 If the consolidator says the new layout stays, this is no longer a job for 6 a.m. Every night will be refused until the pipeline knows the new
 layout. Tell Rafiq, and give the email to the person who looks after the pipeline. The columns are listed in `dags/gobird/consolidators.py`
 and renamed in `dbt/models/staging/`.

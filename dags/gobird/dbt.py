@@ -38,7 +38,7 @@ def run(*command, results_file="run_results.json"):
         note = [f"{skipped} steps that depend on this were skipped."] if skipped else []
         raise DbtFailed("\n".join([*failed, *note, *warned]))
     if warned:
-        alerts.send("Warning: check the data", "\n".join(warned), "warnings")
+        alerts.step_warns("\n".join(warned))
     if process.returncode != 0:
         raise RuntimeError(f"dbt {' '.join(command)} ended with exit code {process.returncode}.")
     return len(results)
@@ -58,10 +58,18 @@ def _describe(result):
     if kind == "source":
         hours = result.get("max_loaded_at_time_ago_in_s", 0) / 3600
         return (f"STALE SOURCE raw.{name[-1]}: the newest row arrived {hours:.0f} hours ago "
-                f"({result['status']}).")
+                f"({result['status']}). It came with {_newest_file(name[-1])}.")
     if kind == "test" and result.get("failures") and result.get("relation_name"):
         return f"{result['status'].upper()} test {name[0]}, broken by:\n{_first_rows(result['relation_name'])}"
     return f"{result['status'].upper()} {kind} {name[0]}: {(result.get('message') or '').strip()}"
+
+
+def _newest_file(source_system):
+    """The last file that brought rows. The raw tables carry the name of their consolidator."""
+    with closing(settings.connect()) as connection, connection.cursor() as cursor:
+        cursor.execute("select source_file from raw.landing_log where source_system = %s and status = 'loaded' "
+                       "order by landing_id desc limit 1", (source_system,))
+        return cursor.fetchone()[0]
 
 
 def _first_rows(relation, limit=5):

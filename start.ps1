@@ -17,16 +17,7 @@ docker info --format '{{.ServerVersion}}' | Out-Null
 if ($LASTEXITCODE -ne 0) { Write-Host 'Docker is not running. Start Docker Desktop first.'; exit 1 }
 
 docker compose up -d
-if ($LASTEXITCODE -ne 0) { Write-Host 'docker compose could not start the stack.'; exit 1 }
-
-# airflow-init can end with "init complete" even when it never reached the database,
-# so look for the tables it should have made.
-$query = 'select count(*) from pg_tables where schemaname = current_schema()'
-$tables = $query | docker compose exec -T postgres sh -c 'psql -U $POSTGRES_USER -d airflow -At'
-if ([int]$tables -eq 0) {
-    Write-Host 'Airflow did not set up its database. Check POSTGRES_PASSWORD in .env: use only letters, digits, - and _.'
-    exit 1
-}
+if ($LASTEXITCODE -ne 0) { Write-Host 'docker compose could not start the stack. If airflow-init is named above, Airflow could not reach its database: check POSTGRES_USER and POSTGRES_PASSWORD in .env.'; exit 1 }
 
 $deadline = (Get-Date).AddMinutes(8)
 do {

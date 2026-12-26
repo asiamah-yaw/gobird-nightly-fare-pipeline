@@ -46,7 +46,7 @@ You type every command in a terminal in the project folder.
    docker compose exec airflow-scheduler airflow backfill create --dag-id nightly_fares --from-date 2026-09-10T00:00:00+06:00 --to-date 2026-09-10T23:59:00+06:00 --reprocess-behavior completed
    ```
 
-   This is safe. The same file is never loaded twice.
+   This is safe. The same file is never loaded twice. If it answers `AlreadyRunningBackfill`, an earlier backfill is not closed yet. Wait a minute and type it again.
 3. Run this. It works in PowerShell and in bash:
 
    ```

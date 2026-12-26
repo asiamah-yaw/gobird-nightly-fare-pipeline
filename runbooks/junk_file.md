@@ -7,6 +7,7 @@ Use this when an email from the pipeline says one of these:
 | `FAILED: land_consolidator_a` or `_b` | this is not a booking file, not a readable text file, the file is empty, the file may be cut off | Case 1 |
 | `FAILED: land_consolidator_a` or `_b` | the file did not arrive, or no file for hour ... | Case 1 |
 | `FAILED: land_consolidator_a` or `_b` | this is the same file as ... | Case 1 |
+| `FAILED: check_freshness` or `Warning: check the data` | `STALE SOURCE raw.consolidator_a` or `_b` | Case 1 |
 | `FAILED: build_tables` | `FAIL test fares_are_in_the_usual_range` | Case 2 |
 | `FAILED: build_tables` | `FAIL test quarantine_has_not_jumped` | Case 3 |
 
@@ -33,6 +34,8 @@ You type every command in a terminal in the project folder. Change the date in t
    docker compose exec airflow-scheduler airflow backfill create --dag-id nightly_fares --from-date 2026-09-09T00:00:00+06:00 --to-date 2026-09-09T23:59:00+06:00 --reprocess-behavior completed
    ```
 
+   If it answers `AlreadyRunningBackfill`, an earlier backfill is not closed yet. Wait a minute and type it again.
+
 5. Go to "Is it fixed?".
 
 ## Case 2: the file loaded, but its fares cannot be right
@@ -53,6 +56,8 @@ The email shows `middle_fare` and `usual_fare`. About 100 times too high is pais
    ```
    docker compose exec airflow-scheduler airflow backfill create --dag-id nightly_fares --from-date 2026-09-09T00:00:00+06:00 --to-date 2026-09-09T23:59:00+06:00 --reprocess-behavior completed
    ```
+
+   If it answers `AlreadyRunningBackfill`, an earlier backfill is not closed yet. Wait a minute and type it again.
 
 ## Case 3: the file loaded, but far too many values cannot be used
 

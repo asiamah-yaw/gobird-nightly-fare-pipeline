@@ -54,7 +54,7 @@ we already have under another name.
 - **How it would work:** Airflow runs the dbt command like a person would in a terminal.
 - **Why it is attractive:** It is the common choice and needs less code.
 - **Why rejected:** It only knows whether the command ended well. The email would say that a command failed with exit code 1, and nobody would hear about a
-  warning at all, because then the command ends well. [The emails we send now](../evidence/phase3/05_alert_emails.txt) name the check, the consolidator, the day and
+  warning at all, because then the command ends well. [The emails we send now](../evidence/phase8/06_one_of_each_alert.txt) name the check, the consolidator, the day and
   the number of rows.
 
 ### Alternative B: One Airflow step for each model (Cosmos)
@@ -79,7 +79,7 @@ we already have under another name.
 ## Consequences
 
 - **What this buys:** An email somebody can act on, and a page that says so when a check has failed on a number.
-- **What this costs:** 73 lines of Python, and 31 lines that write down the state of each table after a build. GoBird has to own both. If dbt changes its results in a new
+- **What this costs:** 81 lines of Python, and 31 lines that write down the state of each table after a build. GoBird has to own both. If dbt changes its results in a new
   version, they must follow. Both versions are
   fixed in the image, so that cannot happen by surprise.
 - **What it costs the client if I am wrong:**

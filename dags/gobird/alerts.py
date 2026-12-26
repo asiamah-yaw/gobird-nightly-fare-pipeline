@@ -3,6 +3,7 @@ import html
 import os
 
 from airflow.providers.smtp.hooks.smtp import SmtpHook
+from airflow.sdk import get_current_context
 
 # What to look at first, for each step of the pipeline.
 LOOK_FIRST = {
@@ -11,8 +12,8 @@ LOOK_FIRST = {
             "If it is broken or an old file again, ask the consolidator for the right one. "
             "If the columns changed, follow runbooks/changed_layout.md. For any other bad file, runbooks/junk_file.md.",
     "check_file_names": "Rename the file to the agreed form, or take it out of the data folder. Then clear this task.",
-    "check_freshness": "The consolidator may have sent nothing, or the same file again. Compare the file with "
-                       "raw.landing_log, then call them.",
+    "check_freshness": "The consolidator may have sent nothing, or the same file again. Compare the newest file in the data "
+                       "folder with the one named above, then call them. Follow case 1 in runbooks/junk_file.md.",
     "build_tables": "Start with the first line above. A failed test names the rule that broke. The rows behind it "
                     "are in mart.quarantine. The morning page says which tables still show the last good night and which must not be used. "
                     "If the rule is fares_are_in_the_usual_range or quarantine_has_not_jumped, follow runbooks/junk_file.md.",
@@ -42,15 +43,25 @@ def send(subject, problem, step, run="", link=""):
 def task_failed(context):
     """Airflow calls this when a task has failed for good."""
     step = context["ti"].task_id
-    _send_about(context, f"FAILED: {step}", "land" if step.startswith("land_") else step)
+    _send_about(context, f"FAILED: {step}", _problem(context), "land" if step.startswith("land_") else step)
 
 
 def task_will_retry(context):
     """Airflow calls this when a task broke off and will be tried again, also after the machine went down."""
-    _send_about(context, f"Interrupted, trying again: {context['ti'].task_id}", "retry")
+    _send_about(context, f"Interrupted, trying again: {context['ti'].task_id}", _problem(context), "retry")
 
 
-def _send_about(context, subject, step):
+def step_warns(problem):
+    """For a step that ended well and still found something. Works only inside a running task."""
+    context = get_current_context()
+    step = context["ti"].task_id
+    _send_about(context, "Warning: check the data", problem, step if step == "check_freshness" else "warnings")
+
+
+def _problem(context):
+    return str(context.get("exception") or "The step was cut off without a message.")
+
+
+def _send_about(context, subject, problem, step):
     ti = context["ti"]
-    send(subject, str(context.get("exception") or "The step was cut off without a message."), step,
-         run=f"{context['run_id']}, try {ti.try_number}", link=ti.log_url)
+    send(subject, problem, step, run=f"{context['run_id']}, try {ti.try_number}", link=ti.log_url)

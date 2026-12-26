@@ -1,0 +1,93 @@
+Command: the airflow commands below
+Date: 2026-12-26 (UTC)
+Machine: Linux (Ubuntu 24.04, 4 CPUs, 15 GB), Docker 29.10. A fresh clone from GitHub with its own database
+Run by: assisted run, owner to repeat
+
+One of each alert, and every email exactly as it arrived in Mailpit. Picture: 06_inbox.png
+For 1 and 2 I set the arrival time of B's rows back by hand, and put it right afterwards.
+
+==========================================================================================
+1. STALE SOURCE, first sign: the newest row of B is made 30 hours old
+$ airflow backfill create --dag-id nightly_fares --from-date 2026-09-08T00:00:00+06:00 --to-date 2026-09-08T23:59:00+06:00 --reprocess-behavior completed
+The run ended: success
+
+--- 2026-12-26T23:14:14 UTC  [GoBird fares] Warning: check the data
+What broke:
+STALE SOURCE raw.consolidator_b: the newest row arrived 30 hours ago (warn). It came with fares_consolidator_b_2026-09-07T23.csv.
+
+Which run:
+backfill__2026-09-08T20:00:00+00:00, try 3
+
+Look here first:
+The consolidator may have sent nothing, or the same file again. Compare the newest file in the data folder with the one named above, then call them. Follow case 1 in runbooks/junk_file.md.
+
+Task log:
+http://localhost:8080/dags/nightly_fares/runs/backfill__2026-09-08T20%3A00%3A00%2B00%3A00/tasks/check_freshness?try_number=3
+
+==========================================================================================
+2. STALE SOURCE, serious: the newest row of B is made 60 hours old
+$ airflow backfill create --dag-id nightly_fares --from-date 2026-09-08T00:00:00+06:00 --to-date 2026-09-08T23:59:00+06:00 --reprocess-behavior completed
+The run ended: failed
+
+--- 2026-12-26T23:14:59 UTC  [GoBird fares] FAILED: check_freshness
+What broke:
+STALE SOURCE raw.consolidator_b: the newest row arrived 60 hours ago (error). It came with fares_consolidator_b_2026-09-07T23.csv.
+
+Which run:
+backfill__2026-09-08T20:00:00+00:00, try 4
+
+Look here first:
+The consolidator may have sent nothing, or the same file again. Compare the newest file in the data folder with the one named above, then call them. Follow case 1 in runbooks/junk_file.md.
+
+Task log:
+http://localhost:8080/dags/nightly_fares/runs/backfill__2026-09-08T20%3A00%3A00%2B00%3A00/tasks/check_freshness?try_number=4
+
+==========================================================================================
+3. FAILED TASK: B sends a web page instead of its file for 9 September
+$ airflow backfill create --dag-id nightly_fares --from-date 2026-09-09T00:00:00+06:00 --to-date 2026-09-09T23:59:00+06:00 --reprocess-behavior completed
+The run ended: failed
+
+--- 2026-12-26T23:15:52 UTC  [GoBird fares] FAILED: land_consolidator_b
+What broke:
+fares_consolidator_b_2026-09-09.csv: this is not a booking file. It starts with: <html><body>502 Bad Gateway</body></html>
+
+Which run:
+backfill__2026-09-09T20:00:00+00:00, try 1
+
+Look here first:
+Each file has its own step, so this one does not stop the other. Files we refused are in raw.landing_log. If the file is late, put it in the data folder and clear this task. If it is broken or an old file again, ask the consolidator for the right one. If the columns changed, follow runbooks/changed_layout.md. For any other bad file, runbooks/junk_file.md.
+
+Task log:
+http://localhost:8080/dags/nightly_fares/runs/backfill__2026-09-09T20%3A00%3A00%2B00%3A00/tasks/land_consolidator_b?try_number=1
+
+==========================================================================================
+   B sends the right file, the night runs again: no email
+$ airflow backfill create --dag-id nightly_fares --from-date 2026-09-09T00:00:00+06:00 --to-date 2026-09-09T23:59:00+06:00 --reprocess-behavior completed
+The run ended: success
+
+==========================================================================================
+4. FAILING DBT TEST: every travel date in B's file for 10 September is written in a new way
+$ airflow backfill create --dag-id nightly_fares --from-date 2026-09-10T00:00:00+06:00 --to-date 2026-09-10T23:59:00+06:00 --reprocess-behavior completed
+The run ended: failed
+
+--- 2026-12-26T23:17:27 UTC  [GoBird fares] FAILED: build_tables
+What broke:
+FAIL test quarantine_has_not_jumped, broken by:
+  source_system consolidator_b, file_date 2026-09-10, rows_received 195, bad_rows 195
+  All of them: select * from "gobird"."test_failures"."quarantine_has_not_jumped"
+14 steps that depend on this were skipped.
+
+Which run:
+backfill__2026-09-10T20:00:00+00:00, try 1
+
+Look here first:
+Start with the first line above. A failed test names the rule that broke. The rows behind it are in mart.quarantine. The morning page says which tables still show the last good night and which must not be used. If the rule is fares_are_in_the_usual_range or quarantine_has_not_jumped, follow runbooks/junk_file.md.
+
+Task log:
+http://localhost:8080/dags/nightly_fares/runs/backfill__2026-09-10T20%3A00%3A00%2B00%3A00/tasks/build_tables?try_number=1
+
+==========================================================================================
+   B sends the file with usual dates, the night runs again: no email
+$ airflow backfill create --dag-id nightly_fares --from-date 2026-09-10T00:00:00+06:00 --to-date 2026-09-10T23:59:00+06:00 --reprocess-behavior completed
+The run ended: success
+
