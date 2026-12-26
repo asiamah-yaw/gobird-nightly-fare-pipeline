@@ -88,16 +88,18 @@ def fares():
     table = read("select airline_name, average_fare, bookings, average_fare_a, average_fare_b, bookings_b "
                  "from mart.average_fare_by_airline order by average_fare desc")
     table.columns = ["Airline", "Average fare (taka)", "Bookings", "Consolidator A (taka)", "Consolidator B (taka)", "Bookings from B"]
-    st.dataframe(table, hide_index=True, column_config=taka(*table.columns[1:]))
-    st.caption("Refunds and bookings in dollars are not in the average. B sells more flights abroad, so its average is higher. "
-               "On the same routes it is not dearer.")
+    st.dataframe(table, hide_index=True, height="content", column_config=taka(*table.columns[1:]))
+    st.caption("Refunds and bookings in dollars are not in the average. In the bookings up to 5 September 2026 the airlines differed no more "
+               "than chance would make them, so do not price by the order of this table. B sells more flights abroad, so its average "
+               "is higher. On the same routes it was not dearer.")
 
 
 def routes():
     st.header(TITLES["popular_routes"])
-    table = read("select place, route, bookings, bookings_a, bookings_b from mart.popular_routes where place <= 10 order by place")
-    table.columns = ["Place", "Route", "Bookings", "Consolidator A", "Consolidator B"]
+    table = read("select place, route, bookings, bookings_a, bookings_b, file_rows from mart.popular_routes where place <= 10 order by place")
+    table.columns = ["Place", "Route", "Bookings", "Consolidator A", "Consolidator B", "Rows in the files"]
     st.dataframe(table, hide_index=True, column_config=taka(*table.columns[2:]))
+    st.caption("A booking that was sent twice counts once. The last column counts every row of the files.")
 
 
 def seasons():
@@ -105,8 +107,10 @@ def seasons():
     table = read("select season, starts_on, ends_on, average_fare, percent_above_ordinary_days, bookings, still_being_booked "
                  "from mart.fares_by_season where starts_on is not null or season = 'Ordinary days' order by starts_on nulls first")
     done = table[table.still_being_booked.isna() | (table.still_being_booked == False)]      # noqa: E712
-    st.bar_chart(done.assign(average_fare=done.average_fare.astype(float)), x="season", y="average_fare",
+    st.bar_chart(done.assign(average_fare=done.average_fare.astype(float), season=done.season.str.replace(" holidays", "")), x="season", y="average_fare",
                  x_label="", y_label="Average fare (taka)", horizontal=True, sort=False)
+    table = table.astype({"starts_on": "string", "ends_on": "string", "percent_above_ordinary_days": "string"}).fillna(
+        {"starts_on": "", "ends_on": "", "percent_above_ordinary_days": ""})       # an empty cell, not the word None
     table["still_being_booked"] = table.still_being_booked.map({True: "yes"}).fillna("")
     table.columns = ["Season", "From", "To", "Average fare (taka)", "Percent above ordinary days", "Bookings", "Still being booked"]
     st.dataframe(table, hide_index=True, column_config=taka("Average fare (taka)", "Bookings"))

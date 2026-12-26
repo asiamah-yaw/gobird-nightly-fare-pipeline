@@ -3,7 +3,7 @@ Date: 2026-12-25
 Machine: Windows 11, Docker Desktop, 8 CPUs, 15.5 GB for Docker
 Run by: assisted run, owner to repeat
 
-1. WHAT morning_page.jpg SHOWS, as text. The page read these rows from the three tables.
+1. WHAT morning_page.png SHOWS, as text. The page read these rows from the three tables. The picture was taken again on 2026-12-26, when the routes got the column "Rows in the files": 6051, 6026, 5899, 5841, 5781, 2280, 2268, 2233, 2227 and 2201 for the ten routes.
 
 source_system | newest_day | problem | waiting
 consolidator_a | 2026-09-05 |  | 

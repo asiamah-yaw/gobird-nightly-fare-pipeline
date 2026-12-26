@@ -13,7 +13,8 @@ Rafiq asked for three numbers every morning and for a warning when something bre
 ## What I built
 
 One page with Rafiq's three tables. Above them, one line for each consolidator says whether a file is missing from the numbers, and why.
-[Picture](evidence/phase6/morning_page.jpg), [the same as text](evidence/phase6/02_morning_page.txt).
+[A good morning](evidence/phase6/morning_page.png), [a morning with a missing day](evidence/phase6/morning_page_missing_day.png),
+[the same as text](evidence/phase6/02_morning_page.txt).
 
 My first version said "complete" although a day was missing, because a good file that came later hid it. I tested seven situations and changed the rule. Now a
 missing file stays on the page until that file, or that day, has arrived.
@@ -28,9 +29,10 @@ would take longer to read, and Rafiq asked for three numbers.
 
 - He reads his numbers himself, and nobody has to prepare them.
 - He sees that a day is missing before he sets a price on the number, and so does everybody else who opens the page.
+- A line under the fare table tells him that the airlines differ no more than chance would make them, so he does not price by the order of the table.
 
 ## What it cost
 
-- **Code:** 121 lines for the page. It only reads, so it cannot change a number.
+- **Code:** 125 lines for the page. It only reads, so it cannot change a number.
 - **One more service to keep running.** If it stops, the tables and the emails still work.
 - **It has no login.** It opens only on the computer that runs it until somebody opens it to the office network. It must not be put on the internet like this.

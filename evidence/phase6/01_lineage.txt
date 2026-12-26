@@ -32,5 +32,5 @@ fct_bookings <- ['consolidator_a', 'consolidator_b', 'landing_log', 'withdrawn_f
 popular_routes <- ['consolidator_a', 'consolidator_b', 'landing_log', 'withdrawn_files']
 quarantine <- ['consolidator_a', 'consolidator_b', 'landing_log', 'withdrawn_files']
 
-4. WHAT lineage.jpg SHOWS, left to right, for average_fare_by_airline
-raw.consolidator_a, raw.consolidator_b, raw.withdrawn_files -> stg_consolidator_a, stg_consolidator_b, city_spellings -> int_booking_rows (with raw.landing_log) -> int_booking_number_dates, int_files -> int_bookings_dated -> fct_bookings (with airlines, airline_history) -> average_fare_by_airline -> Rafiq's morning page
+4. WHAT lineage.png SHOWS, left to right, for all three figures (picture taken 2026-12-26 on Linux)
+raw.consolidator_a, raw.consolidator_b, raw.withdrawn_files -> stg_consolidator_a, stg_consolidator_b, city_spellings -> int_booking_rows (with raw.landing_log) -> int_booking_number_dates, int_files -> int_bookings_dated -> fct_bookings (with airlines, airline_history) -> average_fare_by_airline, popular_routes, fares_by_season (with seasons). All three also wait for quarantine. They feed Rafiq's morning page.
