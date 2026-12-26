@@ -40,17 +40,35 @@ The missed day was noticed. The run for 7 September failed and two emails said t
 | Fingerprint of popular routes | 0aacfd09 | 333cf2eb | 333cf2eb |
 | Fingerprint of fares by season | f3562028 | 452f5f58 | 452f5f58 |
 
-A fingerprint is worked out from every value in the table. If one fare changed by 0.01 taka, it would be different. These are the first 8 characters.
-[The commands and the full result](evidence/phase4/02_change_request.txt)
+A fingerprint is worked out from the text of every row. If one fare changed by 0.01 taka, it would be different. These are the first 8 characters. For the bookings
+it covers the 10 columns that the figures use. [The commands and the full result](evidence/phase4/02_change_request.txt)
+
+I did the whole rehearsal again on 26 December on another computer, with Linux. Every number and every fingerprint above came out the same. This time I also took a
+fingerprint of all columns of the bookings, except the two that differ in every database (landing number and arrival time). It did not move either:
+313ad61c before the second backfill and 313ad61c after it. [Result on Linux](evidence/phase4/10_change_request_on_linux.txt)
+
+To repeat it in a copy of the project, after the first nightly run:
+
+```
+python evidence/phase4/make_files.py hourly FOLDER
+python evidence/phase4/rehearse.py FOLDER
+```
+
+[numbers.sql](evidence/phase4/numbers.sql) makes the tables and the fingerprints.
 
 ## Run times
+
+On my Windows computer with 8 processors, each measured once. "10x file" means that the whole history of A is ten times as long.
 
 | | Normal file | 10x file |
 |---|---|---|
 | Rows of A | 61,366 | 613,660 |
 | First run, everything from nothing | 51 seconds | 159 seconds |
 | A normal night after it (337 rows) | 26 to 36 seconds | 122 seconds |
-| A night with ten times the rows (3,370) | not measured | 115 seconds |
+| A night with ten times the rows (3,370) | see below | 115 seconds |
+
+The likeliest case is one night of ten times the size on the history of today. I measured that on the Linux computer: 24.4 seconds for 3,370 rows, against 24.0 for a
+normal night of 337. [Ten times in one night](evidence/phase4/11_tenfold_night.txt)
 
 Loading the 10x file took 42 seconds. The file is read in pieces, so it does not fill the memory.
 [All times, step by step](evidence/phase4/04_normal_and_10x_times.txt)
@@ -79,3 +97,15 @@ On the day of the switch Airflow can skip one hour, because the last nightly run
 Nothing has to be rebuilt for ten times the volume, or for hourly files at today's volume. With **both together** it gets tight: every hour the pipeline would spend two
 minutes working out old rows again. Then the tables before the bookings table (`int_booking_rows` and `int_bookings_dated`) should also read only new
 rows. I have not built that, because at today's size it would save nothing and could hide mistakes. The sign to do it is a normal run that takes longer than 10 minutes.
+
+## What I expect from the real files
+
+I write this down on 26 December 2026, before the real change request, so that it can show where I was wrong.
+
+| What will come | What I expect | What would prove me wrong |
+|---|---|---|
+| 48 hours of hourly files | They load without a change in the code | A file name I do not know. It is refused and named in an email, and the name is one line in `dags/gobird/consolidators.py`. |
+| One file of ten times the size | The run stays under 3 minutes, on today's history | A run longer than 10 minutes |
+| A day held back and released late | Its run fails and an email names the day. After the backfill each of its bookings is there once. | A green run for a day without files, or a booking counted twice |
+| The backfill a second time | No figure and no fingerprint changes | Any other fingerprint |
+| Dates in small files | Nearly every booking date is settled by the day in the file name | More than a few bookings with no booking date |

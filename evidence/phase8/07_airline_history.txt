@@ -1,0 +1,46 @@
+Command: the steps below
+Date: 2026-12-26 (UTC)
+Machine: Linux (Ubuntu 24.04, 4 CPUs, 15 GB), Docker 29.10. A fresh clone from GitHub with its own database
+Run by: assisted run, owner to repeat
+
+What the snapshot is for: an airline changes its name in the list we maintain.
+
+1. BEFORE
+staging.airline_history, the snapshot (UTC)
+ airline_code | airline_name |     valid_from      | valid_to
+--------------+--------------+---------------------+----------
+ EK           | Emirates     | 2026-12-26 23:20:00 | (in use)
+
+The fare table: one line, with the name of today
+ airline_code | airline_name | average_fare | bookings
+--------------+--------------+--------------+----------
+ EK           | Emirates     |        54982 |     5286
+
+The bookings: each keeps the name it was sold under
+ airline_name | first_booked | last_booked | bookings
+--------------+--------------+-------------+----------
+ Emirates     | 2025-07-01   | 2026-09-05  |     5316
+
+
+2. The list dbt/seeds/airlines.csv now says EK,Emirates Airline. Then every booking is built again:
+$ dbt build --full-refresh --project-dir /opt/airflow/dbt
+Done. PASS=67 WARN=0 ERROR=0 SKIP=0 NO-OP=1 TOTAL=68
+
+3. AFTER
+staging.airline_history, the snapshot (UTC)
+ airline_code |   airline_name   |     valid_from      |      valid_to
+--------------+------------------+---------------------+---------------------
+ EK           | Emirates         | 2026-12-26 23:20:00 | 2026-12-26 23:20:35
+ EK           | Emirates Airline | 2026-12-26 23:20:35 | (in use)
+
+The fare table: one line, with the name of today
+ airline_code |   airline_name   | average_fare | bookings
+--------------+------------------+--------------+----------
+ EK           | Emirates Airline |        54982 |     5286
+
+The bookings: each keeps the name it was sold under
+ airline_name | first_booked | last_booked | bookings
+--------------+--------------+-------------+----------
+ Emirates     | 2025-07-01   | 2026-09-05  |     5316
+
+5,316 bookings are 5,286 in the average plus 10 refunds and 20 in dollars.

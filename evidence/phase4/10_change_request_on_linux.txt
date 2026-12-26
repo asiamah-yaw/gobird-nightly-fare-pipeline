@@ -1,0 +1,133 @@
+Command: python evidence/phase4/rehearse.py FOLDER, after the first nightly run
+Date: 2026-12-26 (UTC)
+Machine: Linux (Ubuntu 24.04, 4 CPUs, 15 GB), Docker 29.10. A fresh clone from GitHub with its own database
+Run by: assisted run, owner to repeat
+
+The change request again, on another computer. The results of 25 December on Windows are in 02_change_request.txt.
+Compare: "bookings, main columns" and the three figures have the same fingerprints there.
+
+==========================================================================================
+1. Before: only the first two files
+
+Rows and bookings for each day
+ source_system  |         day         | files | rows_in_files | bookings
+----------------+---------------------+-------+---------------+----------
+ consolidator_a | no date in the name |     1 |         61366 |    61146
+ consolidator_b | no date in the name |     1 |          2661 |     2531
+
+The figures
+ bookings | raw_rows | average_fare | in_routes
+----------+----------+--------------+-----------
+    63677 |    64027 |     54756.58 |     63619
+
+Fingerprints
+       table_name        |           fingerprint
+-------------------------+----------------------------------
+ average_fare_by_airline | bbbacddabfe36eafc3e8024aab280ce8
+ bookings, every column  | 0d4eec5a08613138c4e60ab9ee156bdb
+ bookings, main columns  | 2add29b544eaeada9038c48d0d1dad1f
+ fares_by_season         | 4e204b1fff8c960d323b8ce7776e8c0c
+ popular_routes          | 3fa81356629d0bc5b7856204f3b887df
+
+
+$ airflow backfill create --dag-id nightly_fares --from-date 2026-09-06T00:00:00+06:00 --to-date 2026-09-08T23:59:00+06:00 --max-active-runs 1
+  backfill__2026-09-06T20:00:00+00:00: success, 23:09:44 to 23:10:06
+  backfill__2026-09-07T20:00:00+00:00: failed, 23:10:07 to 23:10:29
+  backfill__2026-09-08T20:00:00+00:00: success, 23:10:30 to 23:10:50
+
+==========================================================================================
+2. The files of 2026-09-07 are held back
+
+Rows and bookings for each day
+ source_system  |         day         | files | rows_in_files | bookings
+----------------+---------------------+-------+---------------+----------
+ consolidator_a | 2026-09-06          |    24 |           142 |      142
+ consolidator_b | 2026-09-06          |    24 |           195 |      195
+ consolidator_a | 2026-09-08          |     1 |           142 |      142
+ consolidator_b | 2026-09-08          |     1 |           195 |      195
+ consolidator_a | no date in the name |     1 |         61366 |    61146
+ consolidator_b | no date in the name |     1 |          2661 |     2531
+
+The figures
+ bookings | raw_rows | average_fare | in_routes
+----------+----------+--------------+-----------
+    64351 |    64701 |     54788.84 |     64287
+
+Fingerprints
+       table_name        |           fingerprint
+-------------------------+----------------------------------
+ average_fare_by_airline | 32e53908fa862c9e72c76f83bfc10878
+ bookings, every column  | ac343255d4e2c1d6e163d2c1584d82d8
+ bookings, main columns  | e26d7c3adab99966a59ae86f9073573f
+ fares_by_season         | f3562028067f6640bf8ba229b9b3c3dc
+ popular_routes          | 0aacfd09db2c987276ca219eca9bc330
+
+
+$ airflow backfill create --dag-id nightly_fares --from-date 2026-09-07T00:00:00+06:00 --to-date 2026-09-07T23:59:00+06:00 --max-active-runs 1 --reprocess-behavior completed
+  backfill__2026-09-07T20:00:00+00:00: success, 23:11:13 to 23:11:32
+
+==========================================================================================
+3. The files of 2026-09-07 came and that day was filled in
+
+Rows and bookings for each day
+ source_system  |         day         | files | rows_in_files | bookings
+----------------+---------------------+-------+---------------+----------
+ consolidator_a | 2026-09-06          |    24 |           142 |      142
+ consolidator_b | 2026-09-06          |    24 |           195 |      195
+ consolidator_a | 2026-09-07          |    24 |           196 |      196
+ consolidator_b | 2026-09-07          |    24 |           195 |      195
+ consolidator_a | 2026-09-08          |     1 |           142 |      142
+ consolidator_b | 2026-09-08          |     1 |           195 |      195
+ consolidator_a | no date in the name |     1 |         61366 |    61146
+ consolidator_b | no date in the name |     1 |          2661 |     2531
+
+The figures
+ bookings | raw_rows | average_fare | in_routes
+----------+----------+--------------+-----------
+    64742 |    65092 |     54813.88 |     64675
+
+Fingerprints
+       table_name        |           fingerprint
+-------------------------+----------------------------------
+ average_fare_by_airline | 4ed2e301ff3c0df495bea06945d58036
+ bookings, every column  | 313ad61c12cbcdc793b5ec22bc92b7fd
+ bookings, main columns  | f3b59d95ef37e89f9d89b7cc26db398b
+ fares_by_season         | 452f5f584aa4db09c34873feca0999f5
+ popular_routes          | 333cf2ebc34c3ca35837c28601fa8a60
+
+
+$ airflow backfill create --dag-id nightly_fares --from-date 2026-09-06T00:00:00+06:00 --to-date 2026-09-08T23:59:00+06:00 --max-active-runs 1 --reprocess-behavior completed
+  backfill__2026-09-06T20:00:00+00:00: success, 23:11:44 to 23:12:03
+  backfill__2026-09-07T20:00:00+00:00: success, 23:12:04 to 23:12:21
+  backfill__2026-09-08T20:00:00+00:00: success, 23:12:22 to 23:12:40
+
+==========================================================================================
+4. The whole backfill once more. Nothing may change
+
+Rows and bookings for each day
+ source_system  |         day         | files | rows_in_files | bookings
+----------------+---------------------+-------+---------------+----------
+ consolidator_a | 2026-09-06          |    24 |           142 |      142
+ consolidator_b | 2026-09-06          |    24 |           195 |      195
+ consolidator_a | 2026-09-07          |    24 |           196 |      196
+ consolidator_b | 2026-09-07          |    24 |           195 |      195
+ consolidator_a | 2026-09-08          |     1 |           142 |      142
+ consolidator_b | 2026-09-08          |     1 |           195 |      195
+ consolidator_a | no date in the name |     1 |         61366 |    61146
+ consolidator_b | no date in the name |     1 |          2661 |     2531
+
+The figures
+ bookings | raw_rows | average_fare | in_routes
+----------+----------+--------------+-----------
+    64742 |    65092 |     54813.88 |     64675
+
+Fingerprints
+       table_name        |           fingerprint
+-------------------------+----------------------------------
+ average_fare_by_airline | 4ed2e301ff3c0df495bea06945d58036
+ bookings, every column  | 313ad61c12cbcdc793b5ec22bc92b7fd
+ bookings, main columns  | f3b59d95ef37e89f9d89b7cc26db398b
+ fares_by_season         | 452f5f584aa4db09c34873feca0999f5
+ popular_routes          | 333cf2ebc34c3ca35837c28601fa8a60
+
+

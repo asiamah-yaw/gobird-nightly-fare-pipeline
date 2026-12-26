@@ -1,0 +1,40 @@
+Command: the Linux steps of README.md, as they are written there, then docker compose up -d
+Date: 2026-12-26 (UTC)
+Machine: Linux (Ubuntu 24.04, 4 CPUs, 15 GB), Docker 29.10. A fresh clone from GitHub with its own database
+Run by: assisted run, owner to repeat
+
+The clone is commit be1e1bf. An ordinary user (id 1000) owns the folder, so AIRFLOW_UID became 1000. Nobody pressed anything in Airflow.
+Both images were built from nothing first. The certificate of this computer's network was added to the two base images for that, because its internet
+access needs one. Nothing in the project was changed.
+
+22:56:01  docker compose up -d
+22:56:54  the nightly run started by itself
+22:56:59  every service started
+22:57:19  the run ended: success
+          emails: 0
+          Airflow, lineage page and morning page: 200
+          dbt debug: All checks passed!
+
+THE SAME FILES GIVE THE SAME FIGURES ON ANOTHER COMPUTER
+$ docker compose exec -T postgres sh -c 'psql -X -q -U $POSTGRES_USER -d gobird' < evidence/phase4/numbers.sql
+                            Linux, 26 December                 Windows, 25 December (01_clean_clone.txt)
+  bookings                  63677                              63677
+  average fare              54756.58                           54756.58
+  bookings, main columns    2add29b544eaeada9038c48d0d1dad1f   2add29b544eaeada9038c48d0d1dad1f
+  average_fare_by_airline   bbbacddabfe36eafc3e8024aab280ce8   bbbacddabfe36eafc3e8024aab280ce8
+  popular_routes            3fa81356629d0bc5b7856204f3b887df   3fa81356629d0bc5b7856204f3b887df
+  fares_by_season           4e204b1fff8c960d323b8ce7776e8c0c   4e204b1fff8c960d323b8ce7776e8c0c
+
+ALL TESTS
+$ docker compose exec airflow-scheduler python -m unittest discover -s /opt/airflow/tests
+Ran 34 tests in 115.015s, OK
+
+A WRONG DATABASE PASSWORD NOW STOPS THE START
+Before, airflow-init said "init complete" and Airflow then kept restarting. After the change in docker-compose.yml, with a wrong password in .env
+on a database that already exists:
+$ docker compose up -d
+service "airflow-init" didn't complete successfully: exit 1
+
+ALL TESTS AGAIN, WITH THE CHANGES OF 26 DECEMBER
+$ docker compose exec airflow-scheduler python -m unittest discover -s /opt/airflow/tests
+Ran 34 tests in 108.479s, OK

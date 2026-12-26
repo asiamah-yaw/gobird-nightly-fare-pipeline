@@ -1,0 +1,23 @@
+Command: the first nightly run, then
+         airflow backfill create --dag-id nightly_fares --from-date 2026-09-08T00:00:00+06:00 --to-date 2026-09-08T23:59:00+06:00
+         and the same for 9 September. The files come from "make_files.py tenfold", without its big first file
+Date: 2026-12-26 (UTC)
+Machine: Linux (Ubuntu 24.04, 4 CPUs, 15 GB), Docker 29.10. A fresh clone from GitHub with its own database
+Run by: assisted run, owner to repeat
+
+A night of ten times the size on the history of today. One run each, start to end.
+
+  first run, everything from nothing   23:19:49 to 23:20:13   24.4 seconds
+  8 September, 337 rows                23:20:47 to 23:21:11   24.0 seconds
+  9 September, 3,370 rows              23:21:22 to 23:21:46   24.4 seconds
+
+Rows and bookings for each day
+ source_system  |         day         | files | rows_in_files | bookings
+----------------+---------------------+-------+---------------+----------
+ consolidator_a | 2026-09-08          |     1 |           142 |      142
+ consolidator_b | 2026-09-08          |     1 |           195 |      195
+ consolidator_a | 2026-09-09          |     1 |          1420 |     1420
+ consolidator_b | 2026-09-09          |     1 |          1950 |     1950
+ consolidator_a | no date in the name |     1 |         61366 |    61146
+ consolidator_b | no date in the name |     1 |          2661 |     2531
+
