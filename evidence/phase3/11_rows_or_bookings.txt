@@ -1,0 +1,27 @@
+Query: evidence/phase3/11_rows_or_bookings.sql
+Command: python evidence/run_queries.py phase3
+Date: 2026-12-26 22:59
+Run by: assisted run, owner to repeat
+
+Routes, and routes whose place changes when every row is counted instead of every booking
+ routes | bookings | file_rows | places_that_change | of_them_in_the_first_ten 
+--------+----------+-----------+--------------------+--------------------------
+     38 |    63619 |     63968 |                  9 |                        0
+
+The routes that change place
+           route            | bookings | file_rows | by_booking | by_row 
+----------------------------+----------+-----------+------------+--------
+ Chattogram to Kuala Lumpur |      405 |       406 |         23 |     24
+ Chattogram to Kolkata      |      394 |       395 |         25 |     26
+ Chattogram to Doha         |      391 |       396 |         26 |     25
+ Dhaka to Colombo           |      388 |       389 |         28 |     29
+ Chattogram to Singapore    |      386 |       390 |         29 |     28
+ Chattogram to Abu Dhabi    |      383 |       383 |         30 |     31
+ Dhaka to Delhi             |      382 |       382 |         32 |     33
+ Dhaka to Bangkok           |      380 |       383 |         33 |     31
+ Chattogram to Bangkok      |      375 |       379 |         35 |     34
+
+The average fare of a booking, if both copies of a booking were counted
+   once   | every_row 
+----------+-----------
+ 54756.58 |  54796.00

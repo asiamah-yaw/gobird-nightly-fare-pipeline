@@ -10,7 +10,28 @@ numbers each morning: average fare by airline, the most popular routes, and fare
 | Main finding | A writes some dates day first and some month first, in the same column. Read the wrong way, 2,461 rows land in the wrong month without an error. [Data findings](data_findings.md) |
 | Main numbers | 63,677 bookings, average fare 54,757 taka. On the Eid holidays fares are 77 to 78 percent above ordinary days. [The three tables](evidence/phase3/02_three_figures.txt) |
 | What I decided against | Cleaning the files before loading them. What a script drops cannot be shown later. [Memo to the contractor](etl_vs_elt_memo.md) |
-| Does it hold? | In my own rehearsals, yes. A clean clone runs by itself and gives the same figures, all 34 tests pass, three nights run twice gave the same figures, and three broken nights were noticed and repaired. [Clean clone and tests](evidence/phase8/01_clean_clone.txt), [change request](change_request.md), [incident log](incident_log.md) |
+| Does it hold? | In my own rehearsals, yes. A clean clone runs by itself and gives the same figures, all 34 tests pass, three nights run twice gave the same figures, and three broken nights were noticed and repaired. [Clean clone and tests](evidence/phase8/01_clean_clone.txt), [the same on Linux](evidence/phase8/05_linux.txt), [change request](change_request.md), [incident log](incident_log.md) |
+
+## How a number is made
+
+```mermaid
+flowchart LR
+    A[File of consolidator A] --> C{Can this file<br/>be loaded?}
+    B[File of consolidator B] --> C
+    C -- no --> M[Email that names the file<br/>and the runbook]
+    C -- yes --> R[(raw<br/>every line as sent)]
+    R --> S[staging<br/>one shape, clean values]
+    S --> F[(fct_bookings<br/>one row for each booking)]
+    S --> Q[(quarantine<br/>values we could not use, and why)]
+    F --> K1[Average fare by airline]
+    F --> K2[Popular routes]
+    F --> K3[Fares by season]
+    K1 & K2 & K3 --> P[Morning page]
+    F -- a check fails --> M
+```
+
+Airflow starts each step at 02:00 in Dhaka, and dbt does everything after raw, in SQL. The [lineage page](evidence/phase6/01_lineage.txt) shows the same
+way with every table ([picture](evidence/phase6/lineage.png)).
 
 ## Status
 
@@ -19,12 +40,12 @@ numbers each morning: average fare by airline, the most popular routes, and fare
 | 0 | The stack runs, and Airflow and dbt both reach the database | done, [results](evidence/phase0/01_stack_and_logins.txt) |
 | 1 | Both files landed unchanged, and the data findings | done, [tests](evidence/phase1/13_landing_tests.txt), [landing](evidence/phase1/14_landing_twice.txt), [findings](data_findings.md) |
 | 2 | One shared shape, tests and quarantine | done, [build](evidence/phase2/07_dbt_build.txt), [tests](evidence/phase2/08_all_tests.txt), [quarantine](evidence/phase2/02_quarantine.txt) |
-| 3 | The three numbers, the nightly schedule and alerts | done, [numbers](evidence/phase3/02_three_figures.txt), [nightly run](evidence/phase3/08_nightly_run.txt), [alert emails](evidence/phase3/05_alert_emails.txt), [tests](evidence/phase3/06_all_tests.txt) |
+| 3 | The three numbers, the nightly schedule and alerts | done, [numbers](evidence/phase3/02_three_figures.txt), [nightly run](evidence/phase3/08_nightly_run.txt), [one of each alert email](evidence/phase8/06_one_of_each_alert.txt) ([inbox](evidence/phase8/06_inbox.png)), [tests](evidence/phase3/06_all_tests.txt) |
 | 4 | Rehearsal of hourly files, a 10x file, a backfill and three incident drills | done, [change request](change_request.md), [incident log](incident_log.md), [tests](evidence/phase4/09_tests.txt) |
 | 5 | The real change request | waiting for its files. [The rehearsal](change_request.md) shows the steps and the result with files I made |
 | 6 | Lineage pages, decision records and the morning page | done, [lineage](evidence/phase6/01_lineage.txt), [morning page](evidence/phase6/02_morning_page.txt), [decisions](#decisions) |
 | 7 | Unannounced drills, started by someone else, and a review of a colleague's post-mortem | waiting. [My own three drills](incident_log.md) are done |
-| 8 | Client memo, one improvement and a run from a clean clone | done, [memo to Rafiq](client_memo.md), [improvement](improvement.md), [clean clone](evidence/phase8/01_clean_clone.txt) |
+| 8 | Client memo, one improvement and a run from a clean clone, on Windows and on Linux | done, [memo to Rafiq](client_memo.md), [improvement](improvement.md), [clean clone](evidence/phase8/01_clean_clone.txt) |
 
 ## What you need
 
@@ -37,7 +58,8 @@ numbers each morning: average fare by airline, the most popular routes, and fare
 These come with the images, so there is nothing to install: Airflow 3.3.2 on Python 3.12, dbt-core 1.11.15,
 dbt-postgres 1.11.0, PostgreSQL 16 and Mailpit 1.31.3.
 
-Tested on Windows 11. The Linux and macOS commands have not been run yet.
+Tested on Windows 11 and on Linux (Ubuntu). A fresh clone on Linux gave exactly the same numbers ([result](evidence/phase8/05_linux.txt)).
+macOS has not been tested.
 
 ## Set up, once
 
@@ -58,7 +80,7 @@ Tested on Windows 11. The Linux and macOS commands have not been run yet.
 
 2. Open `.env` and fill in every blank. In `POSTGRES_USER` and `POSTGRES_PASSWORD` use only letters, digits,
    `-` and `_`. They go inside a connection address, where a symbol such as `@` sends Airflow to the wrong
-   server. Set them before the first start, because the database keeps the login it was created with.
+   server. Set them before the first start, because the database keeps the login it was created with. If `airflow-init` stops with an error, look here first.
 
    This makes a value for `AIRFLOW_JWT_SECRET` or `AIRFLOW_API_SECRET_KEY`. Run it once for each:
 
@@ -157,6 +179,7 @@ To run one night again, use Airflow's backfill. This is safe, because the same f
 docker compose exec airflow-scheduler airflow backfill create --dag-id nightly_fares --from-date 2026-09-07T00:00:00+06:00 --to-date 2026-09-07T23:59:00+06:00 --reprocess-behavior completed
 ```
 
+If it answers `AlreadyRunningBackfill`, an earlier backfill is not closed yet: wait a minute and type it again.
 For more than one night, add `--max-active-runs 1`. Without it Airflow starts up to 10 nights at once ([why one](decisions/ADR-003-safe-to-run-again.md)).
 
 To see whether each night is complete:
@@ -239,8 +262,6 @@ python evidence/run_queries.py phase3
   ([which ones](decisions/ADR-006-python-starts-dbt.md)). `test_failures.figure_status` says for each table whether it is good, held back or not to be used.
 - The check for impossible fares finds a file that is 10 times too high or too low. A file where every fare is doubled passes.
 - The first two files never change. So 26 hours after the first load, the check for new rows starts to warn. That is correct.
-- `airflow-init` ends with "init complete" even if it could not reach the database. `docker compose ps` then
-  shows the Airflow services restarting. `start.ps1` checks for this and stops with a message.
 
 ## Check for secrets before a commit
 

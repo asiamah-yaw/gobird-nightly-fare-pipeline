@@ -1,0 +1,32 @@
+Query: evidence/phase3/10_airline_differences.sql
+Command: python evidence/run_queries.py phase3
+Date: 2026-12-26 22:59
+Run by: assisted run, owner to repeat
+
+Average fare of each airline, and how far an average of that many bookings can be off by chance (standard error), in taka
+       airline_name        | bookings | average_fare | standard_error | against_the_average_of_its_routes 
+---------------------------+----------+--------------+----------------+-----------------------------------
+ Singapore Airlines        |     5303 |        55754 |            859 |                               123
+ SriLankan Airlines        |     5371 |        55450 |            864 |                               637
+ Etihad Airways            |     5104 |        55289 |            851 |                               720
+ Novoair                   |     5350 |        55268 |            834 |                               -57
+ Thai Airways              |     5384 |        55131 |            847 |                               286
+ Emirates                  |     5283 |        54957 |            825 |                              -250
+ US-Bangla Airlines        |     5323 |        54729 |            828 |                              -118
+ Saudia                    |     5325 |        54413 |            861 |                               -22
+ Air India                 |     5180 |        54405 |            850 |                                28
+ Malaysia Airlines         |     5247 |        54153 |            830 |                              -105
+ Biman Bangladesh Airlines |     5259 |        53891 |            824 |                              -416
+ Qatar Airways             |     5244 |        53400 |            823 |                              -823
+
+The dearest against the cheapest airline
+ dearest | cheapest | gap_percent 
+---------+----------+-------------
+   55754 |    53400 |         4.4
+
+F test: how much the airlines differ, against how much bookings differ within an airline.
+12 airlines and this many bookings: chance alone stays below 1.79 in 95 cases of 100
+                 compared                 | f_value 
+------------------------------------------+---------
+ fares against the average of their route |    0.39
+ fares as they are                        |    0.69

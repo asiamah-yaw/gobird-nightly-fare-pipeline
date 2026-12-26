@@ -19,13 +19,14 @@ I rename both files into one shared shape, write every rule once after that, and
   dates differs, because only A numbers its bookings in date order ([ADR-005](ADR-005-dates-with-two-readings.md)).
 - **Average fare** is the average total of a booking in taka. 95 refunds and 150 bookings in dollars are left out and counted beside it.
   I do not divide by passengers, because the total does not rise with them. *Rafiq to confirm.*
-- **Popular routes** count each booking once. Rafiq described a booking as one row in a file, so the number of rows stands beside it.
+- **Popular routes** count each booking once. Rafiq described a booking as one row in a file, so the number of rows stands beside it (Alternative E).
   The two files hold 350 second copies.
 - **Seasons** go by the day of travel, with published holiday dates. The days when fares were high stand beside them, but I read those from the
   fares, so they are not proof. *Rafiq to confirm which days he plans with.*
 - **Every figure shows A and B apart** as well as together.
 - **Airline names.** The average fare table groups by the airline's code and shows its name today, so an airline that changes its name stays one line.
-  `fct_bookings` keeps the name on the booking date, so an old booking still shows the name it was sold under.
+  `fct_bookings` keeps the name on the booking date, so an old booking still shows the name it was sold under
+  ([an airline that changes its name](../evidence/phase8/07_airline_history.txt)).
 
 ## Alternatives considered
 
@@ -53,6 +54,13 @@ I rename both files into one shared shape, write every rule once after that, and
 - **Why it is attractive:** Almost every booking has a booking date, and 2,139 have no known travel date.
 - **Why rejected:** By booking week the dearest week is 1.47 times the cheapest, by travel week 2.12 times
   ([season dates](../evidence/phase3/01_season_dates.txt)). People pay for the day they fly.
+
+### Alternative E: Every row counts as a booking, as Rafiq said
+
+- **How it would work:** The routes table counts the rows of the files, also when a booking was sent twice.
+- **Why it is attractive:** It is what he asked for, word for word, and it adds up to the lines in the files.
+- **Why rejected:** 350 trips would count twice. In B that is 130 of 2,661 rows, so B would look busier than it is. It changes no place in the
+  first 10 routes ([rows or bookings](../evidence/phase3/11_rows_or_bookings.txt)). I tell him in the memo, and his count stands in the last column.
 
 ## Consequences
 

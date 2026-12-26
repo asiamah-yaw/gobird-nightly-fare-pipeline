@@ -31,6 +31,8 @@ fault is left alone, next to what it is when the file is read correctly.
   would notice from the total that something is wrong.
 - The average is well above the middle booking, which is 40,870 taka. A few expensive bookings pull it up.
 - B looks 28 percent more expensive than A, but it is not. It sells more flights abroad. On the same routes, B is no dearer.
+- The airlines do not differ either. The dearest is 4.4 percent above the cheapest, and chance alone would give a gap of that size. The order
+  in the fare table is not a reason to change a price. [Airline differences](evidence/phase3/10_airline_differences.txt)
 - Fares follow the day people fly, not the day they book. On the published Eid holidays the average is 77.6 percent (Eid-ul-Fitr) and
   77.2 percent (Eid-ul-Azha) above ordinary days, and in the winter holidays 68.3 percent.
   [Fares by season](evidence/phase3/02_three_figures.txt)
@@ -79,9 +81,10 @@ Popular routes: where each booking goes.
 | No destination on any copy | 0 | 58 | 58 |
 | **Bookings** | **61,146** | **2,531** | **63,677** |
 
-Rafiq described a booking as one row in a file. Counted that way, the routes table adds up to 63,967 rows
+Rafiq described a booking as one row in a file. Counted that way, the routes table adds up to 63,968 rows
 instead of 63,619 bookings. I use bookings as the main number, because a second copy is not a second trip, and I
-keep the row count beside it.
+keep the row count beside it. The first 10 routes have the same places either way. Further down, 9 routes move by one or two places.
+[Rows or bookings](evidence/phase3/11_rows_or_bookings.txt)
 
 Seasons: how the booking date was settled.
 
@@ -125,6 +128,22 @@ error is less dangerous than one that gives a believable wrong number.
 | F-08 | Low | No destination | 60 | Routes | No |
 | F-09 | Low | Base fare missing or zero, or total blank, in B | 222 | Fare | No |
 | F-10 | Low | Impossible or missing travel dates, passengers and cabin | see below | Detail only | No |
+
+What catches the same fault when it comes again. `test_dbt_models.py` sends most of these faults through the pipeline to see that the check speaks up
+([tests](tests/test_dbt_models.py), [what each check stops](evidence/phase8/03_what_each_check_stops.txt)).
+
+| | The check |
+|---|---|
+| F-01 | `booking_numbers_follow_the_dates` and `departures_are_1_to_120_days_ahead` warn |
+| F-02 | `no_new_city_spelling` warns |
+| F-03 | A check of every code against the airline list warns |
+| F-04 | `quarantine_has_not_jumped` stops the figures when many amounts cannot be read |
+| F-05 | `fares_are_in_the_usual_range` stops a file of dollars that calls them taka |
+| F-06 | `unique_fct_bookings_booking_key` and `routes_count_every_booking` fail |
+| F-07 | Each one is listed in `mart.quarantine`. No email |
+| F-08 | `quarantine_has_not_jumped` stops the figures when many are missing |
+| F-09 | `quarantine_has_not_jumped`, the same way |
+| F-10 | `quarantine_has_not_jumped`, for travel dates |
 
 ### F-01: Day-first and month-first dates in one column — Severity: High
 
@@ -278,6 +297,7 @@ error is less dangerous than one that gives a believable wrong number.
 | 1,370 totals in B that are up to 1 taka off | The total should be the sum of its parts. | It fits rounding: B writes some amounts in whole taka. [Money](evidence/phase1/07_money.txt) |
 | Very high fares, up to 832,540 taka | That is about 15 times the average. | I compared 60,384 bookings in A with others on the same route and in the same cabin. None is more than 4 standard deviations away. [Checks that passed](evidence/phase1/10_checks_that_passed.txt) |
 | B's average fare is 63,135 and A's is 49,332 over the same booking dates | B looks 28 percent dearer. | B sells more flights abroad: 85.1 percent against 58.9. If A sold the same routes as B, A's average would be 66,017 and B's is 62,893. That is 4.7 percent lower, and small enough to be chance. [Why B looks dearer](evidence/phase2/06_why_b_is_dearer.txt) |
+| Singapore Airlines is 4.4 percent dearer than Qatar Airways | It looks like the first thing the fare table says. | With about 5,300 bookings each, an average can be off by about 850 taka by chance. The 12 airlines differ less than that would explain (F value 0.69, and 1.79 would be needed). It stays so when each fare is compared with its own route. [Airline differences](evidence/phase3/10_airline_differences.txt) |
 | B has no airline name | A has one, so it looks like a lost column. | B has the code, and both files use the same 12 codes. [Airline names](evidence/phase1/05_airline_names.txt) |
 
 I also looked for these faults and found none: a route that starts and ends in the same city, a departure before the
