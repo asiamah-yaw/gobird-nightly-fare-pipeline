@@ -1,7 +1,5 @@
 # ADR-004: Work out again only the bookings that arrived in the last 3 days
 
-> **Draft, to be reviewed by Yaw.**
-
 - **Status:** Accepted
 - **Date:** 2026-12-25
 - **Decision owner:** Yaw Asiamah

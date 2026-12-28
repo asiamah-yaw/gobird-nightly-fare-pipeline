@@ -1,7 +1,5 @@
 # ADR-006: Start dbt from one Python step, and stop the numbers only for faults that make them wrong
 
-> **Draft, to be reviewed by Yaw.**
-
 - **Status:** Accepted
 - **Date:** 2026-12-25
 - **Decision owner:** Yaw Asiamah

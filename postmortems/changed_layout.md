@@ -1,7 +1,5 @@
 # Post-mortem: A changed its layout
 
-> **Draft, to be reviewed by Yaw.**
-
 Night of 11 September 2026. A drill I ran myself on 25 December 2026. Times are UTC. [Run and proof](../evidence/phase4/07_drill_changed_layout.txt)
 
 ## In short

@@ -1,7 +1,5 @@
 # ADR-001: Keep every file as it came, and clean it in SQL inside the database
 
-> **Draft, to be reviewed by Yaw.**
-
 - **Status:** Accepted
 - **Date:** 2026-12-25
 - **Decision owner:** Yaw Asiamah

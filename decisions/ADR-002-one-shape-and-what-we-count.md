@@ -1,7 +1,5 @@
 # ADR-002: Give both files one shape, and count each booking once
 
-> **Draft, to be reviewed by Yaw.**
-
 - **Status:** Accepted
 - **Date:** 2026-12-25
 - **Decision owner:** Yaw Asiamah

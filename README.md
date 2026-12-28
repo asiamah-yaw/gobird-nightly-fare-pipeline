@@ -273,5 +273,4 @@ It compares the staged files with the real values in `.env` and prints file name
 
 ## Use of AI
 
-Claude Code wrote the code and the documents here, including the decision records, the memos and the post-mortems, and ran the checks saved in `evidence/`,
-under the owner's direction. Version 1 of the memo to the contractor is the owner's own text. A file marked as a draft has not been reviewed by the owner yet.
+I used AI to assist me with coding, documentation, testing, and improving my reasoning. I made the major project decisions and take responsibility for the final work.

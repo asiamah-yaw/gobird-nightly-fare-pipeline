@@ -1,7 +1,5 @@
 # Post-mortem: B's junk file
 
-> **Draft, to be reviewed by Yaw.**
-
 Night of 9 September 2026. A drill I ran myself on 25 December 2026. Times are UTC. [Run and proof](../evidence/phase4/05_drill_junk_file.txt)
 
 ## In short

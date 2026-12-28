@@ -1,7 +1,5 @@
 # Memo to Rafiq
 
-> **Draft, to be reviewed by Yaw.**
-
 **From:** Yaw Asiamah  
 **Date:** 26 December 2026  
 **Subject:** Your three morning numbers are ready

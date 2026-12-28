@@ -1,7 +1,5 @@
 # Improvement beyond the brief: the morning page
 
-> **Draft, to be reviewed by Yaw.**
-
 ## The problem it solves
 
 Rafiq asked for three numbers every morning and for a warning when something breaks. The numbers are in a database and the warnings go to one inbox. That leaves two gaps:

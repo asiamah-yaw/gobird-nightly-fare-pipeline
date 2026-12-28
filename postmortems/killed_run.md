@@ -1,7 +1,5 @@
 # Post-mortem: the run that died halfway
 
-> **Draft, to be reviewed by Yaw.**
-
 Night of 10 September 2026. A drill I ran myself on 25 December 2026. Times are UTC. [Run and proof](../evidence/phase4/06_drill_killed_run.txt)
 
 ## In short

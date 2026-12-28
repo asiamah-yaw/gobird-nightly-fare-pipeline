@@ -1,7 +1,5 @@
 # ADR-003: Load each file's content once, keep one row per booking, and run one night at a time
 
-> **Draft, to be reviewed by Yaw.**
-
 - **Status:** Accepted
 - **Date:** 2026-12-25
 - **Decision owner:** Yaw Asiamah

@@ -1,7 +1,5 @@
 # ADR-005: Fill in a date only when exactly one reading is possible
 
-> **Draft, to be reviewed by Yaw.**
-
 - **Status:** Accepted
 - **Date:** 2026-12-25
 - **Decision owner:** Yaw Asiamah

@@ -1,7 +1,5 @@
 # Data findings — GoBird Travel
 
-> **Draft, to be reviewed by Yaw.** The facts and numbers are checked.
-
 I measured both files after they were loaded unchanged into PostgreSQL. Every number here comes from a saved
 query in [evidence/phase1](evidence/phase1), with its result beside it. The pipeline then
 reads the files with the same rules in dbt, and its answers [are the same](evidence/phase2/01_same_as_phase_1.txt).
