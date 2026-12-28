@@ -10,7 +10,7 @@ numbers each morning: average fare by airline, the most popular routes, and fare
 | Main finding | A writes some dates day first and some month first, in the same column. Read the wrong way, 2,461 rows land in the wrong month without an error. [Data findings](data_findings.md) |
 | Main numbers | 63,677 bookings, average fare 54,757 taka. On the Eid holidays fares are 77 to 78 percent above ordinary days. [The three tables](evidence/phase3/02_three_figures.txt) |
 | What I decided against | Cleaning the files before loading them. What a script drops cannot be shown later. [Memo to the contractor](etl_vs_elt_memo.md) |
-| Does it hold? | In my own rehearsals, yes. A clean clone runs by itself and gives the same figures, all 38 tests pass, three nights run twice gave the same figures, and three broken nights were noticed and repaired. [Clean clone](evidence/phase8/01_clean_clone.txt), [tests](evidence/phase8/08_tests.txt), [the same on Linux](evidence/phase8/05_linux.txt), [change request](change_request.md), [incident log](incident_log.md) |
+| Does it hold? | In my own rehearsals, yes. A clean clone runs by itself and gives the same figures, all 42 tests pass, three nights run twice gave the same figures, and three broken nights were noticed and repaired. [Clean clone](evidence/phase8/01_clean_clone.txt), [tests](evidence/phase8/08_tests.txt), [the same on Linux](evidence/phase8/05_linux.txt), [change request](change_request.md), [incident log](incident_log.md) |
 
 ## How a number is made
 
@@ -147,7 +147,7 @@ docker compose exec airflow-scheduler airflow dags trigger nightly_fares
 | `mart.popular_routes` | Routes from the most to the least booked |
 | `mart.fares_by_season` | Fares in the Eid and winter weeks against ordinary days, by the day of travel |
 
-A normal run works out only new, changed and unsettled bookings again. On Fridays it works out every booking. Do that by
+A normal run works out only new, changed and unsettled bookings again. Once a week, on Saturday at 02:00 for Friday's files, it works out every booking. Do that by
 hand after changing a rule, a spelling or a column:
 
 ```
@@ -172,6 +172,7 @@ Each email names the runbook to follow. Someone who has never seen the code can 
 | [junk_file.md](runbooks/junk_file.md) | A file that is broken, missing, an old one again, or has impossible fares or many unusable values |
 | [killed_run.md](runbooks/killed_run.md) | A run that died halfway, or a scheduler that is down |
 | [changed_layout.md](runbooks/changed_layout.md) | A file with other columns than agreed |
+| [backup.md](runbooks/backup.md) | Saving the database, and putting it back when it is lost |
 
 To run one night again, use Airflow's backfill. This is safe, because the same file is never loaded twice. The time zone in the dates matters:
 
@@ -244,7 +245,8 @@ The [memo to the contractor](etl_vs_elt_memo.md) answers the plan to clean the f
 [data_findings.md](data_findings.md) lists every fault in both files, with its effect on Rafiq's numbers.
 The most dangerous one: file A mixes day-first and month-first dates, and guessing puts 2,461 rows in the wrong month
 ([result](evidence/phase1/04_two_way_dates.txt)).
-The first set of queries takes about five minutes:
+These run the queries again and say for each whether the result is still the same as the saved one. They are for the first two files, so run them before
+other nights are loaded. The first set takes about five minutes:
 
 ```
 python evidence/run_queries.py phase1
@@ -254,13 +256,16 @@ python evidence/run_queries.py phase3
 
 ## Known limits
 
+The login of the pages is for Rafiq to decide. The others are mine. I look at all of them again before the pages are opened to the office, and when files start to come every hour.
+
 - The morning page and the lineage page have no login. Once `PAGES_ADDRESS` opens them, everyone on the network can read them. Nobody can change
-  anything there.
+  anything there. The morning page opens the database read-only, but with the same login as the pipeline. Give it its own login before you open it.
 - A watchdog sends an email when the Airflow scheduler is down. When the whole computer or Docker is off, no email can be sent.
   If no new run shows in Airflow in the morning, look there first.
 - Ten checks look at a finished table. When one of them fails, the morning page says in red not to use that table, but the table in the database is already new
   ([which ones](decisions/ADR-006-python-starts-dbt.md)). `test_failures.figure_status` says for each table whether it is good, held back or not to be used.
 - The check for impossible fares finds a file that is 10 times too high or too low. A file where every fare is doubled passes.
+- A file that is cut off after a whole line looks fine. A warning comes only when a day has less than a quarter of the usual bookings.
 - The first two files never change. So 26 hours after the first load, the check for new rows starts to warn. That is correct.
 
 ## Check for secrets before a commit

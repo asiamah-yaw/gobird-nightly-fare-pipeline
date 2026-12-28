@@ -7,6 +7,7 @@ Use this when an email from the pipeline says one of these:
 | `FAILED: land_consolidator_a` or `_b` | this is not a booking file, not a readable text file, the file is empty, the file may be cut off | Case 1 |
 | `FAILED: land_consolidator_a` or `_b` | the file did not arrive, or no file for hour ... | Case 1 |
 | `FAILED: land_consolidator_a` or `_b` | this is the same file as ... | Case 1 |
+| `Warning: check the data` | `WARN test days_are_not_cut_short` | Case 1 |
 | `FAILED: check_freshness` or `Warning: check the data` | `STALE SOURCE raw.consolidator_a` or `_b` | Case 1 |
 | `FAILED: build_tables` | `FAIL test fares_are_in_the_usual_range` | Case 2 |
 | `FAILED: build_tables` | `FAIL test quarantine_has_not_jumped` | Case 3 |
@@ -26,7 +27,9 @@ You type every command in a terminal in the project folder. Change the date in t
 
 1. Look at the file in the `data` folder. Open it in Notepad. Junk is usually a web page, an empty file or half a file.
    If the email says it is the same file as another one, the file is fine but old, and tonight's bookings are not in it.
-2. Ask the consolidator to send that day again, under the same file name.
+   If the email says `days_are_not_cut_short`, the file loaded but most of the day is missing. It shows how many rows came and how many are usual. Ask the consolidator whether it
+   was a quiet day. If it was, you are done.
+2. Ask the consolidator to send that day again, under the same file name. If you do not know whom to call, ask Rafiq.
 3. Put the new file in the `data` folder, over the bad one.
 4. Run that night again:
 
@@ -70,14 +73,14 @@ The email shows how many rows of that day have a value we cannot use. Usually th
    ```
 
 2. Ask the consolidator for the file in the usual form, under the same name. Put it in the `data` folder over the bad one.
-3. Run that night again, as in step 3 of case 2. You do not have to take anything out.
-4. If the file cannot come today, take it out as in step 1 of case 2. Then work out every booking again without it:
+3. Run that night again, as in step 3 of case 2. You do not have to take anything out: the new file replaces the old one.
+4. If the file cannot come today, take it out as in step 1 of case 2. Then start a run without it:
 
    ```
-   docker compose exec airflow-scheduler airflow dags trigger nightly_fares --conf '{\"full_rebuild\": true}'
+   docker compose exec airflow-scheduler airflow dags trigger nightly_fares
    ```
 
-   In bash, write the last part as `'{"full_rebuild": true}'`. This run may end red, because the file is still missing. The numbers are new again.
+   This run may end red, because the file is still missing. The numbers are new again.
 
 ## Is it fixed?
 
@@ -89,7 +92,7 @@ The email shows how many rows of that day have a value we cannot use. Usually th
    cat runbooks/check_night.sql | docker compose exec -T postgres sh -c 'psql -U $POSTGRES_USER -d gobird'
    ```
 
-   The night says `ok` for both consolidators, and `rows_lost` is 0.
+   The night says `ok` for both consolidators, and `rows_lost` is 0. `rows_used` is close to the night before.
 
 Then tell Rafiq the numbers are complete, and write it in [the incident log](../incident_log.md).
 

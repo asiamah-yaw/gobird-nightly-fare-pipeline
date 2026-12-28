@@ -1,6 +1,6 @@
 # Incident log
 
-One line for each incident, newest first. Times are UTC on 25 December 2026. These are drills. I started all three myself, in a copy of the pipeline with its own
+One line for each incident, newest first. Times are UTC on 25 December 2026. These are drills: planned faults in a copy of the pipeline with its own
 database, so I knew they were coming. A drill started by someone else has not happened yet. It goes above these when it comes.
 
 | | Changed layout | Killed run | Junk file |

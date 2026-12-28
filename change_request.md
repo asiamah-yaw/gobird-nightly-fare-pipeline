@@ -70,6 +70,9 @@ On my Windows computer with 8 processors, each measured once. "10x file" means t
 The likeliest case is one night of ten times the size on the history of today. I measured that on the Linux computer: 24.4 seconds for 3,370 rows, against 24.0 for a
 normal night of 337. [Ten times in one night](evidence/phase4/11_tenfold_night.txt)
 
+The night with 3,370 rows was not slower than the one with 337: 115 seconds against 122. Nearly all the time goes into building the tables from the whole history,
+and I measured each once, so 7 seconds say nothing.
+
 Loading the 10x file took 42 seconds. The file is read in pieces, so it does not fill the memory.
 [All times, step by step](evidence/phase4/04_normal_and_10x_times.txt)
 
@@ -88,7 +91,7 @@ before it are built again in full every night. At this size that is no problem f
 Loading, removing repeats, and the three tables did not change. Hourly names such as `_2026-09-06T14` were already understood.
 
 **Running every hour, not only reading hourly files.** That is one line in `dags/nightly_fares.py`: `SCHEDULE = "0 * * * *"`. I tried it with five hours of files and
-held back one file of B. Each run took 30 to 33 seconds, the email named hour 03, and after the file came every booking was there once.
+held back one file of B. Each run took 30 to 37 seconds, the email named hour 03, and after the file came every booking was there once.
 [Hourly schedule](evidence/phase4/08_hourly_schedule.txt)
 On the day of the switch Airflow can skip one hour, because the last nightly run already has that hour's name. The next hour loads every file of the day, so nothing is lost.
 

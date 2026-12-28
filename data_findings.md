@@ -28,7 +28,8 @@ fault is left alone, next to what it is when the file is read correctly.
 - The average fare is 54,757 taka. Each money fault moves it by less than 1 percent overall, so nobody
   would notice from the total that something is wrong.
 - The average is well above the middle booking, which is 40,870 taka. A few expensive bookings pull it up.
-- B looks 28 percent more expensive than A, but it is not. It sells more flights abroad. On the same routes, B is no dearer.
+- B looks 16 percent more expensive than A on the morning page (63,135 against 54,409 taka), and 28 percent over the same 13 booking days (against 49,332).
+  It is not. It sells more flights abroad. On the same routes, B is no dearer.
 - The airlines do not differ either. The dearest is 4.4 percent above the cheapest, and chance alone would give a gap of that size. The order
   in the fare table is not a reason to change a price. [Airline differences](evidence/phase3/10_airline_differences.txt)
 - Fares follow the day people fly, not the day they book. On the published Eid holidays the average is 77.6 percent (Eid-ul-Fitr) and
@@ -82,7 +83,8 @@ Popular routes: where each booking goes.
 Rafiq described a booking as one row in a file. Counted that way, the routes table adds up to 63,968 rows
 instead of 63,619 bookings. I use bookings as the main number, because a second copy is not a second trip, and I
 keep the row count beside it. The first 10 routes have the same places either way. Further down, 9 routes move by one or two places.
-[Rows or bookings](evidence/phase3/11_rows_or_bookings.txt)
+[Rows or bookings](evidence/phase3/11_rows_or_bookings.txt). My first count gave 63,967, because one row has no destination itself while
+its second copy does. The table counts both rows of that booking.
 
 Seasons: how the booking date was settled.
 
@@ -138,7 +140,7 @@ What catches the same fault when it comes again. `test_dbt_models.py` sends most
 | F-04 | `quarantine_has_not_jumped` stops the figures when many amounts cannot be read |
 | F-05 | `fares_are_in_the_usual_range` stops a file of dollars that calls them taka |
 | F-06 | `unique_fct_bookings_booking_key` and `routes_count_every_booking` fail |
-| F-07 | Each one is listed in `mart.quarantine`. No email |
+| F-07 | `totals_match_their_parts` warns when they are more than 10 percent of a file. Each one is listed in `mart.quarantine` |
 | F-08 | `quarantine_has_not_jumped` stops the figures when many are missing |
 | F-09 | `quarantine_has_not_jumped`, the same way |
 | F-10 | `quarantine_has_not_jumped`, for travel dates |

@@ -1,5 +1,8 @@
 # Should the files be cleaned before they are loaded?
 
+**No.** Load every file as it came, and clean it inside the database. What a script drops before loading cannot be shown to Rafiq later. Version 1 is my first answer
+to you, and version 2 is what I learned from building it.
+
 ## Version 1, 24 December 2026, written before the data findings and the dbt models
 
 I think the files should not be cleaned before they go into the database, because the raw file should be stored exactly as it arrived, and the cleaning should then be done in SQL inside the database. That gives Rafiq's analyst cleaning rules she can read, and it lets us change a rule and rerun it against the original data without asking a consolidator to resend anything. Cleaning first means the only copy of the original is the file on disk. If a rule turns out to be wrong, there is nothing to rebuild from. The only checks I would run before loading are the ones that decide whether the file can be loaded at all, such as whether it is empty or has the expected columns.

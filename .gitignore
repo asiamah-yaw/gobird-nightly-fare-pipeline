@@ -8,6 +8,9 @@
 # Private study notes
 study/
 
+# Copies of the database (runbooks/backup.md)
+*.dump
+
 # Runtime output
 logs/
 plugins/__pycache__/

@@ -23,10 +23,10 @@ rows in the email.
 | What happened | What the pipeline does | What Rafiq sees at 8 a.m. |
 |---|---|---|
 | A file is missing, broken, has other columns, or is an old file under a new name | Refuses that file, loads the other one, builds the tables. The run fails and an email is sent. | New numbers without that file. The morning page says in red which file is missing and why. |
-| A check **before** the figures fails: fares far from the usual, far more unusable values than on a normal bad day, a booking twice or without an airline, a raw row without a place, a fault listed twice, a broken list of cities or airlines (25 checks) | Stops. All three figures are held back. The run fails and an email is sent. | The numbers of the last good night. The morning page says so in red and names the check. |
+| A check **before** the figures fails: fares far from the usual, far more unusable values than on a normal bad day, a booking twice or without an airline, a raw row without a place, a fault listed twice, a broken list of cities or airlines (27 checks) | Stops. All three figures are held back. The run fails and an email is sent. | The numbers of the last good night. The morning page says so in red and names the check. |
 | The list of seasons is broken (7 checks) | Holds back only the seasons. The run fails and an email is sent. | New fares and routes, and the seasons of the last good night. The page says so. |
 | A check **on a finished table** fails: it does not add up to all bookings, or has a line twice or without a name (10 checks) | The table is already built. The run fails and an email is sent. | The morning page says in red not to use that table, and names it. The other two can be used. |
-| A check warns: a new city spelling or airline, booking numbers out of order, travel dates outside 1 to 120 days, or a holiday list that ends too soon (5 checks) | Builds everything and sends an email. | The new numbers. |
+| A check warns: a new city spelling or airline, booking numbers out of order, travel dates outside 1 to 120 days, a holiday list that ends too soon, a day with less than a quarter of the usual bookings, or many totals that do not match their parts (7 checks) | Builds everything and sends an email. | The new numbers. |
 
 [Every check and what it holds back](../evidence/phase8/03_what_each_check_stops.txt)
 
@@ -39,6 +39,11 @@ rows in the email.
   I chose the red line instead, because these checks can only fail through a mistake in our own code and not through a file.
 - **Why a new spelling only warns:** that booking still counts in the average and is missing only from the routes. Stopping three tables for one word would cost Rafiq more
   than it saves.
+- **Why dates that look wrong only warn:** booking numbers out of order, or a trip further ahead than 120 days, can mean that two-way dates were read wrongly, and those
+  dates decide the season. But one mistyped date does the same, and its row stays in raw, so a check that stops would hold the seasons back for ever. A two-way date is
+  filled in only when one reading fits, so one odd date leaves more dates open and does not turn them round. Somebody has to look the same day.
+- **Why a short day only warns:** the bookings that came are right, and a quiet day can be real. The quietest of 445 real days had 28 percent of the usual bookings, so the limit is
+  a quarter ([a file cut off after 20 rows](../evidence/phase8/09_short_and_corrected_files.txt)).
 
 **When a file is too old.** A check looks at the newest row of each consolidator. After 26 hours without a new row it warns, and after 50 hours the
 run fails. Files come once a day, so 26 is one day and 50 is two days, each with two hours to spare for a night that ran late. This is the second net. The
@@ -77,7 +82,7 @@ we already have under another name.
 ## Consequences
 
 - **What this buys:** An email somebody can act on, and a page that says so when a check has failed on a number.
-- **What this costs:** 81 lines of Python, and 31 lines that write down the state of each table after a build. GoBird has to own both. If dbt changes its results in a new
+- **What this costs:** 89 lines of Python, and 31 lines that write down the state of each table after a build. GoBird has to own both. If dbt changes its results in a new
   version, they must follow. Both versions are
   fixed in the image, so that cannot happen by surprise.
 - **What it costs the client if I am wrong:**
