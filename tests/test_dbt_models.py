@@ -120,6 +120,11 @@ class Faults(WithOwnDatabase):
             self.assertEqual(self.dbt("test", "--select", "every_raw_row_is_accounted_for"),
                              {"every_raw_row_is_accounted_for": "fail"})
 
+        with self.subTest("a fault that is listed twice is noticed"):
+            run_sql("INSERT INTO mart.quarantine SELECT * FROM mart.quarantine LIMIT 1")
+            self.assertEqual(self.dbt("test", "--select", "quarantine_lists_each_fault_once"),
+                             {"quarantine_lists_each_fault_once": "fail"})
+
         with self.subTest("a changed airline name is kept as history"):
             run_sql("UPDATE staging.airlines SET airline_name = 'Emirates Airline' WHERE airline_code = 'EK'")
             self.dbt("snapshot")

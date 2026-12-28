@@ -84,6 +84,8 @@ models:
     description: >
       One row for each value we could not use, with the reason and the raw line. The booking stays in fct_bookings
       and is left out only of the figure named here. A row leaves every figure only if its reference is unusable.
+    data_tests:
+      - unique: {name: quarantine_lists_each_fault_once, arguments: {column_name: "concat_ws(' ', landing_id, line_number, reason)"}}
     columns:
       - name: landing_id
         description: The landing in raw.landing_log.
