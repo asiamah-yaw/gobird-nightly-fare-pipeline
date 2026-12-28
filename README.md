@@ -10,7 +10,7 @@ numbers each morning: average fare by airline, the most popular routes, and fare
 | Main finding | A writes some dates day first and some month first, in the same column. Read the wrong way, 2,461 rows land in the wrong month without an error. [Data findings](data_findings.md) |
 | Main numbers | 63,677 bookings, average fare 54,757 taka. On the Eid holidays fares are 77 to 78 percent above ordinary days. [The three tables](evidence/phase3/02_three_figures.txt) |
 | What I decided against | Cleaning the files before loading them. What a script drops cannot be shown later. [Memo to the contractor](etl_vs_elt_memo.md) |
-| Does it hold? | In my own rehearsals, yes. A clean clone runs by itself and gives the same figures, all 34 tests pass, three nights run twice gave the same figures, and three broken nights were noticed and repaired. [Clean clone and tests](evidence/phase8/01_clean_clone.txt), [the same on Linux](evidence/phase8/05_linux.txt), [change request](change_request.md), [incident log](incident_log.md) |
+| Does it hold? | In my own rehearsals, yes. A clean clone runs by itself and gives the same figures, all 38 tests pass, three nights run twice gave the same figures, and three broken nights were noticed and repaired. [Clean clone](evidence/phase8/01_clean_clone.txt), [tests](evidence/phase8/08_tests.txt), [the same on Linux](evidence/phase8/05_linux.txt), [change request](change_request.md), [incident log](incident_log.md) |
 
 ## How a number is made
 
