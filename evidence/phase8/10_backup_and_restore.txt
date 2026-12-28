@@ -1,0 +1,26 @@
+Command: the commands of runbooks/backup.md, and evidence/phase4/numbers.sql after each step
+Date: 2026-12-28 (UTC)
+Machine: Linux (Ubuntu 24.04, 4 CPUs, 15 GB), a fresh copy of the project with its own database
+Run by: assisted run
+
+The database held the first two files and the made-up files for 6 to 12 September.
+
+1. SAVED
+pg_dump took 2.0 seconds. The copy is 14,111,524 bytes.
+
+2. PUT BACK BESIDE THE REAL ONE, in a second database: 1.2 seconds
+                                       real database                     put back
+  bookings                             65769                             65769
+  average fare                         54877.65                          54877.65
+  average_fare_by_airline              8f93c4945c1672939c14d2901c928095  the same
+  bookings, every column               7164b7e2d4723f99c3964158ebe02bec  the same
+  fares_by_season                      0d19bbc4fc9f22ea361df0aeffabae43  the same
+  popular_routes                       5ff457cfa93c311520a8d920f47d0b98  the same
+  lines in raw.landing_log             158                               158
+  files taken out by a person          1                                 1
+  airline names with their dates       12                                12
+
+3. DAMAGED ON PURPOSE, THEN PUT BACK OVER IT
+I deleted the refused files from the landing log, moved its times back 3 days and emptied popular_routes. The scheduler was stopped.
+$ pg_restore -U $POSTGRES_USER --clean --if-exists -d gobird /tmp/gobird.dump
+It ended without an error. All five fingerprints were the same as in part 1 again, and the landing log had its 158 lines.

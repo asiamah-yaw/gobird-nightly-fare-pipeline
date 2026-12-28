@@ -104,6 +104,9 @@ def tenfold(folder):
 
 
 if __name__ == "__main__":
+    kinds = {"hourly": hourly, "drills": drills, "tenfold": tenfold}
+    if len(sys.argv) != 3 or sys.argv[1] not in kinds:
+        sys.exit(__doc__)
     target = pathlib.Path(sys.argv[2])
     target.mkdir(parents=True, exist_ok=True)
-    {"hourly": hourly, "drills": drills, "tenfold": tenfold}[sys.argv[1]](target)
+    kinds[sys.argv[1]](target)

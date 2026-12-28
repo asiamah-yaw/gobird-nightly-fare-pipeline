@@ -1,0 +1,172 @@
+Command: the airflow commands below, evidence/phase4/numbers.sql and runbooks/check_night.sql
+Date: 2026-12-28 (UTC)
+Machine: Linux (Ubuntu 24.04, 4 CPUs, 15 GB), a fresh copy of the project with its own database
+Run by: assisted run
+
+Four files that go wrong without looking wrong. The files are the made-up ones of evidence/phase4/make_files.py, like in the change request.
+This is a rehearsal. In part 1 the count and the average are what they should be, and part 3 must be the same as part 1.
+
+==========================================================================================
+1. All good: 48 hourly files for 6 and 7 September, nightly files for 8 to 11 September
+
+$ airflow backfill create --dag-id nightly_fares --from-date 2026-09-06T00:00:00+06:00 --to-date 2026-09-11T23:59:00+06:00 --max-active-runs 1
+  backfill__2026-09-06T20:00:00+00:00: success, 20:06:52 to 20:07:13
+  backfill__2026-09-07T20:00:00+00:00: success, 20:07:14 to 20:07:35
+  backfill__2026-09-08T20:00:00+00:00: success, 20:07:36 to 20:07:57
+  backfill__2026-09-09T20:00:00+00:00: success, 20:07:58 to 20:08:19
+  backfill__2026-09-10T20:00:00+00:00: success, 20:08:20 to 20:08:41
+  backfill__2026-09-11T20:00:00+00:00: success, 20:08:42 to 20:09:06
+
+ bookings | raw_rows | average_fare | in_routes 
+----------+----------+--------------+-----------
+    65753 |    66103 |     54873.47 |     65677
+
+Fingerprints
+       table_name        |           fingerprint            
+-------------------------+----------------------------------
+ average_fare_by_airline | 9a7bbb0e4ce4e704133f1386b1ff2420
+ bookings, every column  | 4b8b590cc99c2c98dcf8767f4bea984e
+ bookings, main columns  | b1a520ff39b5413a65033a83bf4635a9
+ fares_by_season         | 8b99e34d4c0fefc2f287cd5c1d9a4603
+ popular_routes          | 17220ad9e00b2586f50ed1d8c0bfc495
+
+ file_date  | source_system  | files_used | files_left_out | rows_used | bookings | night 
+------------+----------------+------------+----------------+-----------+----------+-------
+ 2026-09-11 | consolidator_a |          1 |              0 |       142 |      142 | ok
+ 2026-09-11 | consolidator_b |          1 |              0 |       195 |      195 | ok
+ 2026-09-10 | consolidator_a |          1 |              0 |       142 |      142 | ok
+ 2026-09-10 | consolidator_b |          1 |              0 |       195 |      195 | ok
+ 2026-09-09 | consolidator_a |          1 |              0 |       142 |      142 | ok
+ 2026-09-09 | consolidator_b |          1 |              0 |       195 |      195 | ok
+ 2026-09-08 | consolidator_a |          1 |              0 |       142 |      142 | ok
+ 2026-09-08 | consolidator_b |          1 |              0 |       195 |      195 | ok
+ 2026-09-07 | consolidator_a |         24 |              0 |       196 |      196 | ok
+ 2026-09-07 | consolidator_b |         24 |              0 |       195 |      195 | ok
+(10 rows)
+
+Does every raw row have a place? The last column must be 0
+ raw_rows | rows_in_bookings | no_usable_number | left_out | rows_lost 
+----------+------------------+------------------+----------+-----------
+    66103 |            66103 |                0 |        0 |         0
+(1 row)
+
+==========================================================================================
+2. The file of B for 11 September comes again, cut off after 20 rows
+
+$ airflow backfill create --dag-id nightly_fares --from-date 2026-09-11T00:00:00+06:00 --to-date 2026-09-11T23:59:00+06:00 --max-active-runs 1 --reprocess-behavior completed
+  backfill__2026-09-11T20:00:00+00:00: success, 20:09:22 to 20:09:47
+
+ bookings | raw_rows | average_fare | in_routes 
+----------+----------+--------------+-----------
+    65578 |    65928 |     54855.84 |     65503
+
+Fingerprints
+       table_name        |           fingerprint            
+-------------------------+----------------------------------
+ average_fare_by_airline | 15313fcfabe1380a3921ca5f72fc4f57
+ bookings, every column  | 36a48d96b98e252998d1fecfa11b2cec
+ bookings, main columns  | 0ea5197644ca156401a5f7e9661bb224
+ fares_by_season         | 1d3ac2183f18528e6ee880e8c8becd4d
+ popular_routes          | 4320eebfd996559213808421bc6faa8d
+
+ file_date  | source_system  | files_used | files_left_out | rows_used | bookings | night 
+------------+----------------+------------+----------------+-----------+----------+-------
+ 2026-09-11 | consolidator_a |          1 |              0 |       142 |      142 | ok
+ 2026-09-11 | consolidator_b |          1 |              1 |        20 |       20 | ok
+ 2026-09-10 | consolidator_a |          1 |              0 |       142 |      142 | ok
+ 2026-09-10 | consolidator_b |          1 |              0 |       195 |      195 | ok
+ 2026-09-09 | consolidator_a |          1 |              0 |       142 |      142 | ok
+ 2026-09-09 | consolidator_b |          1 |              0 |       195 |      195 | ok
+ 2026-09-08 | consolidator_a |          1 |              0 |       142 |      142 | ok
+ 2026-09-08 | consolidator_b |          1 |              0 |       195 |      195 | ok
+ 2026-09-07 | consolidator_a |         24 |              0 |       196 |      196 | ok
+ 2026-09-07 | consolidator_b |         24 |              0 |       195 |      195 | ok
+(10 rows)
+
+Does every raw row have a place? The last column must be 0
+ raw_rows | rows_in_bookings | no_usable_number | left_out | rows_lost 
+----------+------------------+------------------+----------+-----------
+    66123 |            65928 |                0 |      195 |         0
+(1 row)
+
+==========================================================================================
+3. The whole file is put back
+
+$ airflow backfill create --dag-id nightly_fares --from-date 2026-09-11T00:00:00+06:00 --to-date 2026-09-11T23:59:00+06:00 --max-active-runs 1 --reprocess-behavior completed
+  backfill__2026-09-11T20:00:00+00:00: success, 20:10:15 to 20:10:39
+
+ bookings | raw_rows | average_fare | in_routes 
+----------+----------+--------------+-----------
+    65753 |    66103 |     54873.47 |     65677
+
+Fingerprints
+       table_name        |           fingerprint            
+-------------------------+----------------------------------
+ average_fare_by_airline | 9a7bbb0e4ce4e704133f1386b1ff2420
+ bookings, every column  | 4b8b590cc99c2c98dcf8767f4bea984e
+ bookings, main columns  | b1a520ff39b5413a65033a83bf4635a9
+ fares_by_season         | 8b99e34d4c0fefc2f287cd5c1d9a4603
+ popular_routes          | 17220ad9e00b2586f50ed1d8c0bfc495
+
+ file_date  | source_system  | files_used | files_left_out | rows_used | bookings | night 
+------------+----------------+------------+----------------+-----------+----------+-------
+ 2026-09-11 | consolidator_a |          1 |              0 |       142 |      142 | ok
+ 2026-09-11 | consolidator_b |          1 |              1 |       195 |      195 | ok
+ 2026-09-10 | consolidator_a |          1 |              0 |       142 |      142 | ok
+ 2026-09-10 | consolidator_b |          1 |              0 |       195 |      195 | ok
+ 2026-09-09 | consolidator_a |          1 |              0 |       142 |      142 | ok
+ 2026-09-09 | consolidator_b |          1 |              0 |       195 |      195 | ok
+ 2026-09-08 | consolidator_a |          1 |              0 |       142 |      142 | ok
+ 2026-09-08 | consolidator_b |          1 |              0 |       195 |      195 | ok
+ 2026-09-07 | consolidator_a |         24 |              0 |       196 |      196 | ok
+ 2026-09-07 | consolidator_b |         24 |              0 |       195 |      195 | ok
+(10 rows)
+
+Does every raw row have a place? The last column must be 0
+ raw_rows | rows_in_bookings | no_usable_number | left_out | rows_lost 
+----------+------------------+------------------+----------+-----------
+    66123 |            66103 |                0 |       20 |         0
+(1 row)
+
+The email of part 2, 20:09:41 UTC: [GoBird fares] Warning: check the data
+  WARN test days_are_not_cut_short, broken by:
+   source_system consolidator_b, file_date 2026-09-11, rows_received 20, usual_rows 195
+Part 3 has the same average, routes and fingerprints as part 1. No row is lost, and the 20 rows of the short file stay in raw.
+
+==========================================================================================
+4. A night with no file, and a night with missing hours. Before the change the query had no line for the first and said ok for the second
+
+No file at all for 12 September:
+ file_date  | source_system  | files_used | files_left_out | rows_used | bookings |  night  
+------------+----------------+------------+----------------+-----------+----------+---------
+ 2026-09-12 | consolidator_a |          0 |              0 |         0 |        0 | NO FILE
+ 2026-09-12 | consolidator_b |          0 |              0 |         0 |        0 | NO FILE
+
+Then 22 of the 24 hourly files of B for 12 September:
+ 2026-09-12 | consolidator_a |          0 |              0 |         0 |        0 | NO FILE
+ 2026-09-12 | consolidator_b |         22 |              0 |        22 |       22 | 2 HOURS MISSING
+
+==========================================================================================
+5. HOW SMALL IS A REAL DAY? Bookings for each booking date in the first two files
+  consolidator  | days | quietest_day | usual | percent 
+----------------+------+--------------+-------+---------
+ consolidator_a |  432 |           37 |   132 |      28
+ consolidator_b |   13 |          154 |   196 |      79
+(2 rows)
+
+The largest share of totals that do not match their parts on one day, in percent
+  consolidator  | worst_day_percent 
+----------------+-------------------
+ consolidator_a |               4.1
+ consolidator_b |               0.0
+(2 rows)
+
+==========================================================================================
+6. THE LINES AT THE TOP OF THE MORNING PAGE
+For these I set the arrival and build times back by hand, and put them right afterwards.
+
+One hourly file of A is taken out, the last file came more than 26 hours ago, and nothing was built for 2 days:
+  yellow | These numbers were last built on 27 December 2026 at 02:11. No nightly run has built them since.
+  red    | Consolidator A: a file is missing from these numbers. fares_consolidator_a_2026-09-07T03.csv was taken out: a rehearsal.
+  yellow | Consolidator B: complete up to 12 September 2026. No new file has come since 26 December 2026.
+Before the fix the last line was red and said "a file is missing from these numbers. nan", although B had everything.

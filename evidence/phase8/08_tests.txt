@@ -1,15 +1,15 @@
 Command: docker compose exec airflow-scheduler python -m unittest discover -s /opt/airflow/tests -v
-Date: 2026-12-28 18:18 (UTC)
+Date: 2026-12-28 20:22 (UTC)
 Machine: Linux (Ubuntu 24.04, 4 CPUs, 15 GB), a fresh copy of the project with its own database
 Run by: assisted run
 
   test_dag          4
-  test_dbt_models   5
-  test_file_checks  11
+  test_dbt_models   7
+  test_file_checks  13
   test_landing      16
   test_watchdog     2
 
-Ran 38 tests in 92.842s, OK
+Ran 42 tests in 198.603s, OK
 
 DO THE NEW TESTS FAIL WHEN THEY SHOULD?
 Each line is one mistake put into dags/nightly_fares.py by hand, then tests/test_dag.py, then the mistake taken out again.
@@ -20,6 +20,11 @@ Each line is one mistake put into dags/nightly_fares.py by hand, then tests/test
   build_tables waits until every file is good     fails: a refused file does not hold back the other
   the last step does not look at the freshness    fails: a refused file ... but turns the run red
 
+The same with the checks for short and corrected files, on 28 December at 20:25. All other tests still passed.
+  a replaced file still counts                    fails: a corrected file replaces the old one
+  a day is short below a ninth, not a quarter     fails: a day that is cut short is noticed
+  a season lasts one day too long                 fails: seasons_by_hand, a dbt unit test
+
 A FAULT LISTED TWICE IN mart.quarantine
   as it is now         2677 rows, 2677 different faults: quarantine_lists_each_fault_once passes
   one row added twice  2678 rows, 2677 different faults: it fails with 1 result
@@ -29,6 +34,7 @@ THE FIGURES DID NOT CHANGE
 $ docker compose exec -T postgres sh -c 'psql -X -q -U $POSTGRES_USER -d gobird' < evidence/phase4/numbers.sql
   bookings                  63677
   average fare              54756.58
+  bookings, every column    0d4eec5a08613138c4e60ab9ee156bdb
   bookings, main columns    2add29b544eaeada9038c48d0d1dad1f
   average_fare_by_airline   bbbacddabfe36eafc3e8024aab280ce8
   popular_routes            3fa81356629d0bc5b7856204f3b887df
@@ -36,3 +42,6 @@ $ docker compose exec -T postgres sh -c 'psql -X -q -U $POSTGRES_USER -d gobird'
 
 THE MORNING PAGE
 Built again from morning_page/Dockerfile: pandas 3.1.2, streamlit 1.69.0. It opens (200).
+
+THE SAVED QUERIES
+evidence/run_queries.py for phase1, phase2 and phase3: all 24 results are the same as the saved ones.

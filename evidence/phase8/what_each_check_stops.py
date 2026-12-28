@@ -9,7 +9,7 @@ import json
 import pathlib
 
 FIGURES = {"average_fare_by_airline", "popular_routes", "fares_by_season"}
-parents = json.loads(pathlib.Path("dbt/target/manifest.json").read_text(encoding="utf-8"))
+parents = json.loads((pathlib.Path(__file__).resolve().parents[2] / "dbt/target/manifest.json").read_text(encoding="utf-8"))
 nodes, parents = parents["nodes"], parents["parent_map"]
 
 
