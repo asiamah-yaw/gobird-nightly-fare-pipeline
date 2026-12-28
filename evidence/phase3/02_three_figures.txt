@@ -1,7 +1,7 @@
 Query: evidence/phase3/02_three_figures.sql
 Command: python evidence/run_queries.py phase3
 Date: 2026-12-25 06:33
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 1. Average fare by airline (taka)
        airline_name        | average_fare | bookings | average_fare_a | bookings_a | average_fare_b | bookings_b | refunds | other_currency | no_fare 

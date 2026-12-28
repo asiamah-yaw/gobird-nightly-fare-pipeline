@@ -1,7 +1,7 @@
 Command: the cases below, in a second copy of the stack with its own database and Mailpit
 Date: 2026-12-24 16:09
 Machine: Windows 11, Docker Desktop, Python 3.12 in the Airflow container
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 Every email as it arrived in Mailpit.
 

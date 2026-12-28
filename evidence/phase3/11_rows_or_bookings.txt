@@ -1,7 +1,7 @@
 Query: evidence/phase3/11_rows_or_bookings.sql
 Command: python evidence/run_queries.py phase3
 Date: 2026-12-26 22:59
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 Routes, and routes whose place changes when every row is counted instead of every booking
  routes | bookings | file_rows | places_that_change | of_them_in_the_first_ten 

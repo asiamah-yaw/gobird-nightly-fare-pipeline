@@ -1,7 +1,7 @@
 Command: docker compose exec airflow-scheduler python -m unittest discover -s /opt/airflow/tests -v
 Date: 2026-12-28 18:18 (UTC)
 Machine: Linux (Ubuntu 24.04, 4 CPUs, 15 GB), a fresh copy of the project with its own database
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
   test_dag          4
   test_dbt_models   5

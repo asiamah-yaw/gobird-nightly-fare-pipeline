@@ -1,7 +1,7 @@
 Query: evidence/phase1/01_rows_landed.sql
 Command: python evidence/run_queries.py phase1
 Date: 2026-12-24 14:27
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 Rows in the file, as counted before loading, against rows in raw
        source_file        | rows_in_file | rows_in_raw | difference 

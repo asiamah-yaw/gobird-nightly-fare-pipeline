@@ -1,7 +1,7 @@
 Query: evidence/phase1/09_missing_and_impossible.sql
 Command: python evidence/run_queries.py phase1
 Date: 2026-12-24 14:34
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 Return dates before the departure date, where both are clear
  file | return_text | rows 

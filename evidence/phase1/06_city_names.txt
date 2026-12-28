@@ -1,7 +1,7 @@
 Query: evidence/phase1/06_city_names.sql
 Command: python evidence/run_queries.py phase1
 Date: 2026-12-24 14:34
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 Spellings against real places
  file | origin_spellings | origins | destination_spellings | destinations | routes_as_written | real_routes 

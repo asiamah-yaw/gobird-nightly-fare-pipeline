@@ -1,7 +1,7 @@
 Query: evidence/phase2/03_travel_dates.sql
 Command: python evidence/run_queries.py phase2
 Date: 2026-12-24 14:44
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 Days from booking to departure, only where both dates have one possible reading (rows)
  source_system  | rows  | shortest | longest 

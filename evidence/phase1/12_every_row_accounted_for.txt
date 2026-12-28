@@ -1,7 +1,7 @@
 Query: evidence/phase1/12_every_row_accounted_for.sql
 Command: python evidence/run_queries.py phase1
 Date: 2026-12-24 14:32
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 From rows to bookings
  file | raw_rows | bookings | repeated_copies_set_aside 

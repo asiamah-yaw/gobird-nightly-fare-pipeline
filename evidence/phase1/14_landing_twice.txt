@@ -1,7 +1,7 @@
 Command: docker compose exec -T -w /opt/airflow/dags airflow-scheduler python -m gobird.landing --date 2026-09-05
 Date: 2026-12-24 14:34
 Machine: Windows 11, Docker Desktop, Python 3.12 in the Airflow container
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 Both files were already loaded, so this run must add nothing.
 

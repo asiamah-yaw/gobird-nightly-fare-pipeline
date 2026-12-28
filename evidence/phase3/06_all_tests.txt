@@ -1,7 +1,7 @@
 Command: docker compose exec airflow-scheduler python -m unittest discover -s /opt/airflow/tests -v
 Date: 2026-12-24 16:09
 Machine: Windows 11, Docker Desktop, Python 3.12 in the Airflow container
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 test_faults_are_caught (test_dbt_models.Faults.test_faults_are_caught) ... ok
 test_a_normal_run_gives_the_same_table_as_a_full_rebuild (test_dbt_models.NormalRuns.test_a_normal_run_gives_the_same_table_as_a_full_rebuild) ... ok

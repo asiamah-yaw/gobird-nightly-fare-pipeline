@@ -1,7 +1,7 @@
 Command: python -m unittest for each test class, inside the scheduler container
 Date: 2026-12-25. The tests below failed between 05:46 and 06:28 (UTC). All tests passed at 07:01.
 Machine: Windows 11, Docker Desktop, Python 3.12 in the Airflow container
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 BEFORE. Each new test was run before the code was changed, to see it fail.
 

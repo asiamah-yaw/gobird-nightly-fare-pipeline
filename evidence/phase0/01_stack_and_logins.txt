@@ -1,7 +1,7 @@
 Phase 0: the stack is healthy, and Airflow and dbt reach the database
 Date: 2026-12-24 12:59 (PC time)
 Machine: Windows 11 Pro laptop, Docker Desktop 29.10.1, 8 CPUs, 15.5 GiB memory for Docker
-Run by: assisted run, owner to repeat
+Run by: assisted run
 Database user and host are left out of the dbt output.
 
 > docker compose ps --format "table {{.Service}}\t{{.Status}}"

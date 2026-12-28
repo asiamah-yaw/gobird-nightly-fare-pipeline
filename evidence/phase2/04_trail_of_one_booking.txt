@@ -1,7 +1,7 @@
 Query: evidence/phase2/04_trail_of_one_booking.sql
 Command: python evidence/run_queries.py phase2
 Date: 2026-12-24 14:45
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 The booking we follow
 FA-90317

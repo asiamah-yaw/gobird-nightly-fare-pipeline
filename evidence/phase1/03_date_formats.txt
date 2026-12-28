@@ -1,7 +1,7 @@
 Query: evidence/phase1/03_date_formats.sql
 Command: python evidence/run_queries.py phase1
 Date: 2026-12-24 14:28
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 Every way a date is written (9 stands for any digit, x for any letter)
  file |   field   | written_as  | count |   example   

@@ -1,7 +1,7 @@
 Query: evidence/phase3/10_airline_differences.sql
 Command: python evidence/run_queries.py phase3
 Date: 2026-12-26 22:59
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 Average fare of each airline, and how far an average of that many bookings can be off by chance (standard error), in taka
        airline_name        | bookings | average_fare | standard_error | against_the_average_of_its_routes 

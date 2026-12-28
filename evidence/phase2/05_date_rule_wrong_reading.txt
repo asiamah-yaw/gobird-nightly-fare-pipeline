@@ -1,7 +1,7 @@
 Query: evidence/phase2/05_date_rule_wrong_reading.sql
 Command: python evidence/run_queries.py phase2
 Date: 2026-12-24 14:50
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 File A: what the rule does with a hidden date (bookings)
  hidden_dates | settled_right | settled_wrong | both_fit_left_unsettled | none_fits_left_unsettled 

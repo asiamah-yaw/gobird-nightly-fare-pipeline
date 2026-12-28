@@ -1,7 +1,7 @@
 Query: evidence/phase1/02_repeated_bookings.sql
 Command: python evidence/run_queries.py phase1
 Date: 2026-12-24 14:28
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 Rows, bookings and extra copies
  file | rows  | bookings | extra_copies 

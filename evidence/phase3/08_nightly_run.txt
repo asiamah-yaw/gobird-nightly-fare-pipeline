@@ -1,7 +1,7 @@
 Command: airflow dags details, list-runs and tasks states-for-dag-run, for nightly_fares
 Date: 2026-12-24 16:07
 Machine: Windows 11, Docker Desktop, Python 3.12 in the Airflow container
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 The nightly run. scheduled__... started by itself when the pipeline was switched on. check_phase_3 was started by hand.
 

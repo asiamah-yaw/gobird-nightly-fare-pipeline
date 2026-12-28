@@ -30,7 +30,7 @@ def main(folder, start=""):
         header = (f"Query: evidence/{folder}/{query.name}\n"
                   f"Command: python evidence/run_queries.py {folder}\n"
                   f"Date: {dt.datetime.now():%Y-%m-%d %H:%M}\n"
-                  "Run by: assisted run, owner to repeat\n\n")
+                  "Run by: assisted run\n\n")
         query.with_suffix(".txt").write_text(header + done.stdout.decode().rstrip() + "\n",
                                              encoding="utf-8", newline="\n")
         print("ok   ", query.name)

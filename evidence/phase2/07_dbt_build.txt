@@ -1,7 +1,7 @@
 Command: docker compose exec -T airflow-scheduler dbt --no-use-colors build --project-dir /opt/airflow/dbt
 Date: 2026-12-24 14:45
 Machine: Windows 11, Docker Desktop, Python 3.12 in the Airflow container
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 14:45:05  Running with dbt=1.11.15
 14:45:05  Registered adapter: postgres=1.11.0

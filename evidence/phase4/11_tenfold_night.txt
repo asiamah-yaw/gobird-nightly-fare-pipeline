@@ -3,7 +3,7 @@ Command: the first nightly run, then
          and the same for 9 September. The files come from "make_files.py tenfold", without its big first file
 Date: 2026-12-26 (UTC)
 Machine: Linux (Ubuntu 24.04, 4 CPUs, 15 GB), Docker 29.10. A fresh clone from GitHub with its own database
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 A night of ten times the size on the history of today. One run each, start to end.
 

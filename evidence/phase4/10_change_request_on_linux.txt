@@ -1,7 +1,7 @@
 Command: python evidence/phase4/rehearse.py FOLDER, after the first nightly run
 Date: 2026-12-26 (UTC)
 Machine: Linux (Ubuntu 24.04, 4 CPUs, 15 GB), Docker 29.10. A fresh clone from GitHub with its own database
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 The change request again, on another computer. The results of 25 December on Windows are in 02_change_request.txt.
 Compare: "bookings, main columns" and the three figures have the same fingerprints there.

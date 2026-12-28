@@ -1,7 +1,7 @@
 Query: evidence/phase1/04_two_way_dates.sql
 Command: python evidence/run_queries.py phase1
 Date: 2026-12-24 14:30
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 Is the booking number in date order? Clear dates earlier than a clear date with a lower number (rows)
  file | clear_dates | out_of_order 

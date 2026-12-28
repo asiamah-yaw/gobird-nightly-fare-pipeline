@@ -1,7 +1,7 @@
 Command: docker compose exec airflow-scheduler dbt --no-use-colors test --select test_type:unit --project-dir /opt/airflow/dbt
 Date: 2026-12-24 15:03
 Machine: Windows 11, Docker Desktop, Python 3.12 in the Airflow container
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 BEFORE the fix. The four weak spots, each shown by a test that fails.
 

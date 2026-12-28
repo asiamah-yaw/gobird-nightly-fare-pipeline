@@ -1,7 +1,7 @@
 Query: evidence/phase1/10_checks_that_passed.sql
 Command: python evidence/run_queries.py phase1
 Date: 2026-12-24 14:34
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 Counts that should be 0
                     looked_for                    | found 

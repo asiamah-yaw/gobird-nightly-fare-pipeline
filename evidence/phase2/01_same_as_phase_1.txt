@@ -1,7 +1,7 @@
 Query: evidence/phase2/01_same_as_phase_1.sql
 Command: python evidence/run_queries.py phase2
 Date: 2026-12-24 14:44
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 Where each booking goes in the average fare. Compare with evidence/phase1/12
     fare_use    | bookings |   a   |  b   

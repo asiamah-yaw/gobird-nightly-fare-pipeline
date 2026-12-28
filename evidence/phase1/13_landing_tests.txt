@@ -1,7 +1,7 @@
 Command: docker compose exec -T airflow-scheduler python -m unittest discover -s /opt/airflow/tests -v
 Date: 2026-12-24 14:34
 Machine: Windows 11, Docker Desktop, Python 3.12 in the Airflow container
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 test_binary_content (test_file_checks.FileChecks.test_binary_content) ... ok
 test_empty_file (test_file_checks.FileChecks.test_empty_file) ... ok

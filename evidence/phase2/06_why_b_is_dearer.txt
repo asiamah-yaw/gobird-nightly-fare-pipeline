@@ -1,7 +1,7 @@
 Query: evidence/phase2/06_why_b_is_dearer.sql
 Command: python evidence/run_queries.py phase2
 Date: 2026-12-24 14:50
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 Same booking dates, all routes
  source_system  | bookings | average_fare | percent_abroad 

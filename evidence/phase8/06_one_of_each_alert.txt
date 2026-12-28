@@ -1,7 +1,7 @@
 Command: the airflow commands below
 Date: 2026-12-26 (UTC)
 Machine: Linux (Ubuntu 24.04, 4 CPUs, 15 GB), Docker 29.10. A fresh clone from GitHub with its own database
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 One of each alert, and every email exactly as it arrived in Mailpit. Picture: 06_inbox.png
 For 1 and 2 I set the arrival time of B's rows back by hand, and put it right afterwards.

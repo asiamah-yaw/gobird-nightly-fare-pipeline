@@ -1,7 +1,7 @@
 Command: rows in each file against rows in the raw table and bookings in mart.fct_bookings
 Date: 2026-12-25 06:39
 Machine: Windows 11, Docker Desktop
-Run by: assisted run, owner to repeat
+Run by: assisted run
 
 After the second backfill of evidence/phase4/02_change_request.txt
 
