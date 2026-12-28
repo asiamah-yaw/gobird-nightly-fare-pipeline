@@ -3,8 +3,13 @@
 -- A normal run works out only the bookings that may have changed, then replaces them:
 --   * bookings in rows that arrived in the last days before our newest row (var arrival_window_days)
 --   * bookings with a date that is still unknown, because a new file can settle it
+--   * bookings whose copies are not the ones we counted, because a file was replaced or taken out
 -- It reads every row of those bookings, old and new, so an old file that arrives late cannot win by mistake.
-{{ config(materialized='incremental', unique_key='booking_key') }}
+-- Last, it deletes the bookings that are in no file any more.
+{{ config(materialized='incremental', unique_key='booking_key', post_hook="
+    delete from {{ this }} as b where not exists (
+        select from {{ ref('int_bookings_dated') }} as r where r.source_system = b.source_system and r.booking_ref = b.booking_ref)
+") }}
 
 {% if is_incremental() %}
 with changed as (
@@ -12,14 +17,20 @@ with changed as (
     where loaded_at >= (select max(loaded_at) from {{ this }}) - interval '{{ var("arrival_window_days") }} days'
     union
     select source_system, booking_ref from {{ this }} where 'AMBIGUOUS' in (booking_date_status, departure_date_status)
+    union
+    select b.source_system, b.booking_ref from {{ this }} as b
+    left join (
+        select source_system, booking_ref, count(*) as copies, array_agg(landing_id) as landings
+        from {{ ref('int_bookings_dated') }} group by source_system, booking_ref
+    ) as now_in_files using (source_system, booking_ref)
+    where copies is distinct from b.rows_received or b.landing_id <> all (landings)
 ),
 {% else %}
 with
 {% endif %}
 usable as (
     select *,
-        -- A blank total is rebuilt when every part is there.
-        coalesce(total_fare_sent, case when base_fare > 0 then base_fare + taxes + fees end) as total_fare,
+        {{ total_fare() }} as total_fare,
         count(*) over (partition by source_system, booking_ref) as rows_received,
         row_number() over (
             partition by source_system, booking_ref

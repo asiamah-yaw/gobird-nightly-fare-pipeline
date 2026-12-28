@@ -24,6 +24,7 @@ A = "{ref},{booked},{code},Emirates,Dhaka,{to},{leaves},,Economy,{base},90,10,{t
 B = "{ref},{booked},EK,DAC,DXB,{leaves},,Y,1000,90,10,{b_total},BDT,1,FLYASIA"
 GOOD = {"booked": "2026-09-06", "leaves": "2026-10-20", "code": "EK", "to": "Dubai",
         "base": 900, "total": 1000, "b_total": 1100}
+DAY = dt.date(2026, 9, 6)
 
 
 class WithOwnDatabase(unittest.TestCase):
@@ -155,10 +156,9 @@ class OddFares(WithOwnDatabase):
             self.send(dt.date(2026, 9, 7), a, [{"ref": f"FA-9501{n}", "booked": "2026-09-07"} for n in range(4)])
             self.assertEqual(self.dbt("build", "--exclude", "test_type:unit"), {})
             self.assertEqual(self.averages(), [(1100, 13)])
-        with self.subTest("a file that was already counted needs a full rebuild, and a normal run says so"):
+        with self.subTest("a file that was already counted can still be taken out"):
             landing.withdraw(name, "a wrong file")
-            self.assertEqual(self.dbt("build", "--exclude", "test_type:unit"), {"every_raw_row_is_accounted_for": "fail"})
-            self.dbt("build", "--exclude", "test_type:unit", "--full-refresh")
+            self.assertEqual(self.dbt("build", "--exclude", "test_type:unit"), {})
             self.assertEqual(self.averages(), good)
 
 
@@ -204,6 +204,27 @@ class NormalRuns(WithOwnDatabase):
             self.assertEqual(found["GB470001"], (2000, 3, dt.date(2026, 9, 6), "fares_consolidator_a_2026-09-08.csv"))
             self.assertIn("GB470000", found)
 
+        with self.subTest("a corrected file replaces the old one: a booking that is not in it any more is gone"):
+            self.send(dt.date(2026, 9, 8), [{"ref": "GB470101", "booked": "2026-09-08", "base": 700, "total": 800}],
+                      [{"ref": "FA-95007", "booked": "2026-09-08"}])
+            self.build()
+            found = {row[0]: row[1:] for row in self.bookings()}
+            self.assertEqual(found["GB470001"], (1000, 2, dt.date(2026, 9, 6), "fares_consolidator_a_2026-09-06.csv"))
+            self.assertEqual(found["GB470101"][:2], (800, 1))
+            self.send(dt.date(2026, 9, 5), [{"ref": "GB470000", "booked": "2026-09-05"}], [{"ref": "FA-95008", "booked": "2026-09-05"}])
+            self.build()
+            found = {row[0]: row[1:] for row in self.bookings()}
+            self.assertNotIn("FA-95000", found)         # it was only in the file that was replaced
+            self.assertEqual(found["GB470001"][1], 1)
+            self.assertEqual(self.dbt("test", "--select", "every_raw_row_is_accounted_for"), {})
+
+        with self.subTest("the first file put back counts again"):
+            self.send(dt.date(2026, 9, 5), [{"ref": "GB470001", "base": 400, "total": 500}, {"ref": "GB470000", "booked": "2026-09-05"}],
+                      [{"ref": "FA-95000", "booked": "2026-09-05"}])
+            self.build()
+            self.assertIn("FA-95000", {row[0] for row in self.bookings()})
+            self.assertNotIn("FA-95008", {row[0] for row in self.bookings()})
+
         with self.subTest("a full rebuild changes nothing"):
             before = self.bookings()
             self.build("--full-refresh")
@@ -235,6 +256,51 @@ class OneDayFiles(WithOwnDatabase):
         self.send(day, [{"ref": "GB480006", "to": "Nowhere"}, {"ref": "GB480007"}], [{"ref": "FA-96006"}], hour=1)
         self.build()
         self.assertEqual(self.dbt("test", "--select", "quarantine_has_not_jumped"), {})
+
+
+class Limits(WithOwnDatabase):
+    """Each limit just inside and just outside. The file of the day is corrected each time."""
+
+    def result(self, check, a_rows, b_rows, day=DAY):
+        self.send(day, a_rows, b_rows)
+        self.build()
+        return self.dbt("test", "--select", check)
+
+    def test_each_limit_is_where_we_say_it_is(self):
+        fine = [{"ref": f"FA-9500{n}"} for n in range(9)]
+        check = "departures_are_1_to_120_days_ahead"
+        for leaves, expected in (("2026-09-07", {}), ("2027-01-04", {}), ("2026-09-06", {check: "warn"}), ("2027-01-05", {check: "warn"})):
+            with self.subTest(leaves=leaves):
+                self.assertEqual(self.result(check, [{"ref": "GB470001", "leaves": leaves}], fine), expected)
+
+        def b(count, bad, day, fault):
+            return [{"ref": f"FA-96{n:03}", "booked": str(day), **(fault if n < bad else {})} for n in range(count)]
+
+        check, day = "quarantine_has_not_jumped", dt.date(2026, 9, 7)
+        for bad, expected in ((5, {}), (6, {check: "fail"})):          # 25 percent of 20
+            with self.subTest(bad=bad):
+                self.assertEqual(self.result(check, [{"ref": "GB470002"}], b(20, bad, day, {"leaves": "soon"}), day), expected)
+
+        check = "fares_are_in_the_usual_range"
+        for fare, expected in ((11000, {}), (11001, {check: "fail"})):      # the usual fare is 1100
+            with self.subTest(fare=fare):
+                self.assertEqual(self.result(check, [{"ref": "GB470002"}], b(5, 5, day, {"b_total": fare}), day), expected)
+
+        check = "totals_match_their_parts"
+        for bad, expected in ((3, {}), (4, {check: "warn"})):          # 10 percent of 30
+            with self.subTest(bad=bad):
+                self.assertEqual(self.result(check, [{"ref": "GB470002"}], b(30, bad, day, {"b_total": 1200}), day), expected)
+
+    def test_a_day_that_is_cut_short_is_noticed(self):
+        check, last = "days_are_not_cut_short", dt.date(2026, 9, 25)
+        for n in range(5):
+            day = dt.date(2026, 9, 20) + dt.timedelta(days=n)
+            self.send(day, [{"ref": f"GB47{n}{i:03}", "booked": str(day)} for i in range(8)],
+                      [{"ref": f"FA-9{n}{i:03}", "booked": str(day)} for i in range(8)])
+        for count, expected in ((2, {}), (1, {check: "warn"}), (8, {})):       # a quarter of the usual 8 is 2
+            with self.subTest(count=count):
+                b = [{"ref": f"FA-98{i:03}", "booked": str(last)} for i in range(count)]
+                self.assertEqual(self.result(check, [{"ref": f"GB479{i:03}", "booked": str(last)} for i in range(8)], b, last), expected)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 """Run dbt and turn its results into something a person can act on."""
+import fcntl
 import json
 import logging
 import shutil
@@ -8,6 +9,7 @@ from contextlib import closing
 from . import alerts, settings
 
 log = logging.getLogger(__name__)
+LOCK = "/tmp/gobird_dbt.lock"
 
 
 class DbtFailed(Exception):
@@ -16,6 +18,12 @@ class DbtFailed(Exception):
 
 def run(*command, results_file="run_results.json"):
     """Run one dbt command. Warnings are emailed. Failures raise DbtFailed with their names."""
+    with open(LOCK, "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)        # all steps write the same results file, so they wait for each other
+        return _run(command, results_file)
+
+
+def _run(command, results_file):
     results_path = settings.DBT_DIR / "target" / results_file
     results_path.unlink(missing_ok=True)        # never read the results of an earlier run
     with subprocess.Popen(["dbt", "--no-use-colors", *command, "--project-dir", str(settings.DBT_DIR)],

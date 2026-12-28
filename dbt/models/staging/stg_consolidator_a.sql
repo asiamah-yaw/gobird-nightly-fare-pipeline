@@ -1,4 +1,5 @@
--- Consolidator A in the shared shape. Only names change here. The text is still as sent.
+-- Consolidator A in the shared shape. Only names change here, and the text is still as sent. Two exceptions:
+-- the booking reference is trimmed and in capitals, and files that must not count are left out.
 select
     'consolidator_a' as source_system,
     upper(trim(booking_id)) as booking_ref,
@@ -21,4 +22,4 @@ select
     _line_number as line_number,
     _loaded_at as loaded_at
 from {{ source('raw', 'consolidator_a') }}
-where _landing_id not in (select landing_id from {{ source('raw', 'withdrawn_files') }})
+where _landing_id not in (select landing_id from {{ ref('files_left_out') }})

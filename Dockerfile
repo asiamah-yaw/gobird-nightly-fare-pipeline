@@ -7,12 +7,7 @@
 # Here dbt is baked into the image once, in /opt/dbt-venv, and Airflow never
 # imports it: tasks call the dbt executable as a separate process.
 #
-# How a DAG calls it (BashOperator):
-#
-#   BashOperator(
-#       task_id="dbt_build",
-#       bash_command="dbt build --project-dir /opt/airflow/dbt",
-#   )
+# The nightly DAG calls it through dags/gobird/dbt.py, not through a BashOperator (decisions/ADR-006-python-starts-dbt.md).
 #
 # `dbt` on the PATH is a symlink to /opt/dbt-venv/bin/dbt. The full path
 # /opt/dbt-venv/bin/dbt (also in $DBT_BIN) works too. DBT_PROFILES_DIR is set

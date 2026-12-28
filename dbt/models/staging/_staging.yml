@@ -1,6 +1,14 @@
 version: 2
 
 models:
+  - name: files_left_out
+    description: Loaded files that count in no figure, and why. A person took them out, or a newer file with the same name replaced them.
+    columns:
+      - name: landing_id
+        description: The landing in raw.landing_log.
+        data_tests: [unique, not_null]
+      - name: why
+        description: Taken out by a person, or replaced by a newer file with the same name.
   - name: stg_consolidator_a
     description: Consolidator A with the shared column names. The values are still the text we were sent.
   - name: stg_consolidator_b

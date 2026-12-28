@@ -6,7 +6,7 @@ models:
       One row for each booking from either consolidator, cleaned. Every figure for Rafiq starts here.
       A normal run looks back 3 days from the newest row it already has. That is enough because it counts the day a row
       arrived, not the day of booking. A file for last month that comes tonight is new tonight. The 3 days cover nights
-      where rows landed but the build failed. The full rebuild on Friday corrects anything a changed rule left behind.
+      where rows landed but the build failed. The full rebuild for Friday's files, on Saturday at 02:00, corrects anything a changed rule left behind.
     columns:
       - name: booking_key
         description: Consolidator and booking reference together. A reference alone could be reused by another consolidator.
@@ -267,3 +267,44 @@ unit_tests:
       rows:
         - {source_system: consolidator_a, booking_ref: GB000001, total_fare: 100, rows_received: 1}
         - {source_system: consolidator_b, booking_ref: GB000001, total_fare: 200, rows_received: 1}
+
+  - name: seasons_by_hand
+    description: The first and the last day belong to the season, the day after does not. No percentage while people still book.
+    model: fares_by_season
+    given:
+      - input: ref('quarantine')
+        rows: []
+      - input: ref('seasons')
+        rows:
+          - {season: Eid, starts_on: 2026-03-10, ends_on: 2026-03-12, high_from: 2026-03-09, high_to: 2026-03-13}
+          - {season: Winter, starts_on: 2026-12-20, ends_on: 2026-12-29, high_from: 2026-12-15, high_to: 2027-01-05}
+      - input: ref('fct_bookings')
+        rows:
+          - {source_system: consolidator_a, booking_date: 2026-03-01, departure_date: 2026-03-10, total_fare: 150, fare_use: in average}
+          - {source_system: consolidator_b, booking_date: 2026-03-01, departure_date: 2026-03-12, total_fare: 250, fare_use: in average}
+          - {source_system: consolidator_a, booking_date: 2026-03-01, departure_date: 2026-03-11, total_fare: -900, fare_use: refund}
+          - {source_system: consolidator_a, booking_date: 2026-03-11, departure_date: 2026-03-13, total_fare: 80, fare_use: in average}
+          - {source_system: consolidator_a, booking_date: 2026-04-01, departure_date: 2026-04-20, total_fare: 120, fare_use: in average}
+          - {source_system: consolidator_a, booking_date: 2026-04-01, departure_date: 2026-12-25, total_fare: 300, fare_use: in average}
+          - {source_system: consolidator_a, booking_date: 2026-04-01, departure_date: null, total_fare: 500, fare_use: in average}
+    expect:
+      rows:
+        - {season: Eid, average_fare: 200, percent_above_ordinary_days: 100.0, bookings: 2, left_out_of_average: 1, still_being_booked: false, average_fare_high_days: 160, average_fare_by_booking_date: 80}
+        - {season: Winter, average_fare: 300, percent_above_ordinary_days: null, bookings: 1, left_out_of_average: 0, still_being_booked: true, average_fare_high_days: 300, average_fare_by_booking_date: null}
+        - {season: Ordinary days, average_fare: 100, percent_above_ordinary_days: null, bookings: 2, left_out_of_average: 0, still_being_booked: null, average_fare_high_days: null, average_fare_by_booking_date: 264}
+        - {season: Travel date not known, average_fare: 500, percent_above_ordinary_days: null, bookings: 1, left_out_of_average: 0, still_being_booked: null, average_fare_high_days: null, average_fare_by_booking_date: null}
+
+  - name: every_fare_left_out_is_listed
+    description: A total of 0, and a blank total that cannot be rebuilt, are not in the average. So both must be in quarantine.
+    model: quarantine
+    given:
+      - input: ref('int_bookings_dated')
+        rows:
+          - {booking_ref: GB000001, total_fare_sent: 0, base_fare: 900, taxes: 90, fees: 10, origin_city: Dhaka, destination_city: Dubai, currency: BDT, passengers: 1}
+          - {booking_ref: GB000002, total_fare_sent: null, base_fare: 900, taxes: null, fees: 10, origin_city: Dhaka, destination_city: Dubai, currency: BDT, passengers: 1}
+          - {booking_ref: GB000003, total_fare_sent: null, base_fare: 900, taxes: 90, fees: 10, origin_city: Dhaka, destination_city: Dubai, currency: BDT, passengers: 1}
+    expect:
+      rows:
+        - {booking_ref: GB000001, reason: no usable fare}
+        - {booking_ref: GB000001, reason: total does not match its parts}
+        - {booking_ref: GB000002, reason: no usable fare}

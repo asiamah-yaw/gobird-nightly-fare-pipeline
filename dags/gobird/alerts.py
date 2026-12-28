@@ -24,7 +24,8 @@ LOOK_FIRST = {
     "scheduler_down": "Start it again with docker compose up -d. The tables still show the last good night. "
                       "Follow runbooks/killed_run.md.",
     "scheduler_back": "Open Airflow and see that last night's run turns green. Then follow the last part of runbooks/killed_run.md.",
-    "warnings": "The tables were built. Look at the first line above today, before it becomes a wrong number.",
+    "warnings": "The tables were built. Look at the first line above today, before it becomes a wrong number. "
+                "If the rule is days_are_not_cut_short, follow case 1 in runbooks/junk_file.md.",
 }
 
 

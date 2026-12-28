@@ -63,6 +63,18 @@ class FileChecks(unittest.TestCase):
     def test_file_cut_off(self):
         self.refuse(f"{HEADER}\n{ROW}\n{ROW[:40]}", "cut off")
 
+    def test_one_bad_reference_in_a_hundred_passes_and_two_do_not(self):
+        self.refuse(f"{HEADER}\n" + ("x" + ROW + "\n") * 2 + (ROW + "\n") * 98, "2 of 100 rows have no valid ref")
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "fares_consolidator_b.csv"
+            path.write_text(f"{HEADER}\nx{ROW}\n" + (ROW + "\n") * 99)
+            self.assertEqual(check_file(path, CONSOLIDATOR_B).row_count, 100)
+
+    def test_python_and_dbt_know_the_same_references(self):
+        """The pattern is written twice, once for the file and once for the tables."""
+        macro = (ROOT / "dbt/macros/usable_reference.sql").read_text()
+        self.assertIn(f"'^({CONSOLIDATOR_A.key_pattern}|{CONSOLIDATOR_B.key_pattern})$'", macro)
+
     def test_rows_without_references(self):
         self.refuse(f"{HEADER}\n" + ("x" + ROW + "\n") * 5, "no valid ref")
 

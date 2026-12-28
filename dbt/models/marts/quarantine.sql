@@ -8,7 +8,7 @@
     ('departure date is blank or impossible', 'departure_date_text', 'seasons', "departure_date_status = 'MISSING'"),
     ('no usable origin', 'origin_text', 'routes', 'origin_city is null'),
     ('no usable destination', 'destination_text', 'routes', 'destination_city is null'),
-    ('no usable fare', 'base_fare_text', 'average fare', 'total_fare_sent is null and coalesce(base_fare, 0) <= 0'),
+    ('no usable fare', 'base_fare_text', 'average fare', 'coalesce(' ~ total_fare() ~ ', 0) = 0'),
     ('currency is missing or not known', 'currency_text', 'average fare', "coalesce(currency, '') not in ('BDT', 'USD')"),
     ('total does not match its parts', 'total_fare_text', 'nothing',
         'base_fare > 0 and abs(total_fare_sent - base_fare - taxes - fees) > 2'),

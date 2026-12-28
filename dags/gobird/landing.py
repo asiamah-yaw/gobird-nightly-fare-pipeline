@@ -2,6 +2,7 @@
 
 Safe to repeat: the same content is loaded once. If a file changes, the new
 version is added beside the old one, so nothing we were sent is ever lost.
+dbt then decides which version counts (dbt/models/staging/files_left_out.sql).
 Every file in every run leaves one row in raw.landing_log.
 
 By hand, in the dags folder of the scheduler container:
@@ -176,12 +177,13 @@ def _what_is_missing(consolidator, run_date, hours_due):
 
 
 def withdraw(source_file, reason):
-    """Take the newest version of a loaded file out of every table dbt builds. Returns its number of rows."""
+    """Take the version of a file that counts now out of every table dbt builds. Returns its number of rows."""
     with closing(settings.connect()) as connection, connection, connection.cursor() as cursor:
         cursor.execute(
             "INSERT INTO raw.withdrawn_files (landing_id, reason) "
-            "SELECT max(landing_id), %s FROM raw.landing_log WHERE status = 'loaded' AND source_file = %s "
-            "HAVING max(landing_id) IS NOT NULL ON CONFLICT DO NOTHING RETURNING landing_id", (reason, source_file))
+            "SELECT landing_id, %s FROM raw.landing_log WHERE status = 'loaded' AND source_file = %s AND content_sha256 = "
+            "(SELECT content_sha256 FROM raw.landing_log WHERE status IN ('loaded', 'skipped') AND source_file = %s "
+            "ORDER BY landing_id DESC LIMIT 1) ON CONFLICT DO NOTHING RETURNING landing_id", (reason, source_file, source_file))
         taken_out = cursor.fetchone()
         if not taken_out:
             raise LookupError(f"{source_file} is not loaded, or it was taken out before.")
@@ -219,7 +221,7 @@ def main():
     if args.take_out:
         if not args.reason:
             parser.error("--take-out needs a --reason")
-        log.info("%s is taken out: %s rows. Now run that night again. Use full_rebuild if its bookings were in the figures.",
+        log.info("%s is taken out: %s rows. Now run that night again.",
                  args.take_out, withdraw(args.take_out, args.reason))
         return 0
     run_date = args.date
