@@ -20,6 +20,9 @@ missing file stays on the page until that file, or that day, has arrived.
 Later I added a second kind of line. When a check fails, the page says which of the three tables still shows the last good night, and which one must not be used
 ([seven situations and one more](evidence/phase8/04_repeated_file_and_failed_checks.txt)).
 
+Then I added a third. When nothing was built, or no new file came, for 26 hours, the line is yellow and says since when. While testing it I found a fault: when one
+consolidator had a missing file, the page put a red line at the other one too. That is fixed ([both](evidence/phase8/09_short_and_corrected_files.txt)).
+
 I thought of two other ways. A summary email every morning is less to run, but it is old as soon as a late file comes in. A full dashboard with filters
 would take longer to read, and Rafiq asked for three numbers.
 
@@ -31,6 +34,6 @@ would take longer to read, and Rafiq asked for three numbers.
 
 ## What it cost
 
-- **Code:** 125 lines for the page. It only reads, so it cannot change a number.
+- **Code:** 138 lines for the page. It only reads, so it cannot change a number.
 - **One more service to keep running.** If it stops, the tables and the emails still work.
 - **It has no login.** It opens only on the computer that runs it until somebody opens it to the office network. It must not be put on the internet like this.

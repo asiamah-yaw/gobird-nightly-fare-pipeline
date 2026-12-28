@@ -7,6 +7,8 @@ import streamlit as st
 
 NAMES = {"consolidator_a": "Consolidator A", "consolidator_b": "Consolidator B"}
 TITLES = {"average_fare_by_airline": "Average fare by airline", "popular_routes": "Most popular routes", "fares_by_season": "Fares by season"}
+DHAKA = "Asia/Dhaka"
+LATE = pd.Timedelta(hours=26)     # the same as warn_after in dbt/models/staging/_sources.yml
 
 # For each consolidator: the newest day with a file in the figures, and what is missing from them.
 # A file that was refused or taken out is solved when a file with the same name is loaded later. A missing day or hour is
@@ -34,7 +36,9 @@ select g.source_system, g.newest_day,
               and l.status in ('loaded', 'skipped') and not l.taken_out
               and starts_with(l.source_file, bad.source_file))) as problem,
        (select l.source_file from log l where l.source_system = g.source_system and l.status = 'loaded'
-        and l.landing_id > g.last_good and not l.taken_out order by l.landing_id desc limit 1) as waiting
+        and l.landing_id > g.last_good and l.landing_id not in (select landing_id from staging.files_left_out)
+        order by l.landing_id desc limit 1) as waiting,
+       (select max(l.logged_at) from log l where l.source_system = g.source_system and l.status = 'loaded') as last_new_file
 from good g order by 1
 """
 
@@ -52,10 +56,17 @@ def read(query):
         connection.close()
 
 
+def is_late(moment):
+    return pd.Timestamp.now(tz=DHAKA) - moment > LATE
+
+
 def failed_checks():
-    """Say which tables a check has stopped. Returns False if there are none."""
+    """Say when the last build is old, and which tables a check has stopped. Returns False if there are none."""
     if not read("select to_regclass('test_failures.figure_status') is not null as there").there[0]:
         return False        # before the first nightly run
+    built = read("select max(checked_at) as moment from test_failures.figure_status").moment[0]
+    if is_late(built):
+        st.warning(f"These numbers were last built on {built.tz_convert(DHAKA):%d %B %Y at %H:%M}. No nightly run has built them since.")
     stopped = read("select figure, state, failed_checks from test_failures.figure_status where state <> 'good' order by figure")
     for row in stopped.itertuples():
         if row.state == "do not use":
@@ -69,12 +80,14 @@ def last_night(stopped):
     days = read(COMPLETE)
     for row in days.itertuples():
         name = NAMES[row.source_system]
-        if row.problem:
+        if pd.notna(row.problem):      # pandas turns an empty answer into nan, and nan counts as true
             st.error(f"{name}: a file is missing from these numbers. {row.problem}")
-        elif row.waiting:
+        elif pd.notna(row.waiting):
             st.warning(f"{name}: {row.waiting} arrived, but it is not in these numbers yet.")
         elif row.newest_day < days.newest_day.max():
             st.warning(f"{name}: its newest file is for {row.newest_day:%d %B %Y}, older than the other one.")
+        elif is_late(row.last_new_file):
+            st.warning(f"{name}: complete up to {row.newest_day:%d %B %Y}. No new file has come since {row.last_new_file.tz_convert(DHAKA):%d %B %Y}.")
         elif not stopped:
             st.success(f"{name}: complete up to {row.newest_day:%d %B %Y}.")
 
