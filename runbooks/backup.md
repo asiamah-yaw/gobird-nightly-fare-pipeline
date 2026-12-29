@@ -18,18 +18,18 @@ Then move `gobird.dump` to another computer or disk. It holds every booking, so 
 
 This replaces everything in the `gobird` database. Do it when the database is lost or damaged, and never while a night is running.
 
-1. Put `gobird.dump` in the project folder. Start the database and stop the pipeline:
+1. Put `gobird.dump` in the project folder. Stop everything and start only the database:
 
    ```
-   docker compose up -d
-   docker compose stop airflow-scheduler
+   docker compose stop
+   docker compose up -d --wait postgres
    ```
 
 2. Put the saved copy back:
 
    ```
    docker compose cp gobird.dump postgres:/tmp/gobird.dump
-   docker compose exec -T postgres sh -c 'pg_restore -U $POSTGRES_USER --clean --if-exists -d gobird /tmp/gobird.dump'
+   docker compose exec -T postgres sh -c 'pg_restore -U $POSTGRES_USER --clean --if-exists --no-privileges -d gobird /tmp/gobird.dump'
    ```
 
 3. Start the pipeline again with `docker compose up -d`. Then run every night since the copy was made, as in case 1 of [junk_file.md](junk_file.md).
@@ -42,7 +42,7 @@ cat runbooks/check_night.sql | docker compose exec -T postgres sh -c 'psql -U $P
 
 Every night says `ok` for both consolidators, and `rows_lost` is 0.
 
-I tried this once on purpose: [saved, damaged and put back](../evidence/phase8/10_backup_and_restore.txt).
+I tried this on purpose: [saved, damaged or lost, and put back](../evidence/phase8/10_backup_and_restore.txt).
 
 ## Going back to an earlier version of the code
 

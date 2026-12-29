@@ -82,7 +82,7 @@ we already have under another name.
 ## Consequences
 
 - **What this buys:** An email somebody can act on, and a page that says so when a check has failed on a number.
-- **What this costs:** 89 lines of Python, and 31 lines that write down the state of each table after a build. GoBird has to own both. If dbt changes its results in a new
+- **What this costs:** 92 lines of Python, and 31 lines that write down the state of each table after a build. GoBird has to own both. If dbt changes its results in a new
   version, they must follow. Both versions are
   fixed in the image, so that cannot happen by surprise.
 - **What it costs the client if I am wrong:**
@@ -97,6 +97,8 @@ we already have under another name.
 
 - **Ten times the volume:** yes. The same step built the 10x file in 114 seconds, and its limit is 20 minutes ([10x run](../evidence/phase4/04_normal_and_10x_times.txt)).
 - **Hourly files:** the checks yes, the 26 hours no. In my test the email named hour 03 of B in the run for that hour
-  ([hourly schedule](../evidence/phase4/08_hourly_schedule.txt)). The 26 and 50 hours must be lowered when files come every hour.
+  ([hourly schedule](../evidence/phase4/08_hourly_schedule.txt)). The 26 and 50 hours must be lowered when files come every hour. The limit for
+  unusable values ignores 5 bad rows or fewer, because one in the first 6 rows of a day is chance. A normal day of B would still be stopped about once a month
+  ([worked out](../evidence/phase4/12_hourly_false_alarms.txt)).
 - **A third consolidator:** the step and the emails stay the same. The new file needs its own entry in the age check and its own limit for unusable values. I have not
   tested it.

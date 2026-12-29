@@ -90,10 +90,15 @@ before it are built again in full every night. At this size that is no problem f
 
 Loading, removing repeats, and the three tables did not change. Hourly names such as `_2026-09-06T14` were already understood.
 
-**Running every hour, not only reading hourly files.** That is one line in `dags/nightly_fares.py`: `SCHEDULE = "0 * * * *"`. I tried it with five hours of files and
+**Running every hour, not only reading hourly files.** The schedule is one line in `dags/nightly_fares.py`: `SCHEDULE = "0 * * * *"`. The other
+step is to lower the 26 and 50 hours in `_sources.yml`, or a missing consolidator is noticed too late. I tried it with five hours of files and
 held back one file of B. Each run took 30 to 37 seconds, the email named hour 03, and after the file came every booking was there once.
 [Hourly schedule](evidence/phase4/08_hourly_schedule.txt)
 On the day of the switch Airflow can skip one hour, because the last nightly run already has that hour's name. The next hour loads every file of the day, so nothing is lost.
+
+Later I found a weak spot that my five hours did not show. The first file of a day has about 6 rows of A, and one bad row in 6 was already over the limit of 15 percent. That
+would have held back all three tables on about one normal day in six. Now 5 bad rows or fewer never stop a night. By chance a normal hourly day of A is still stopped in 0.1
+percent of cases, and one of B in 3.1 percent, about once a month. [How I worked it out](evidence/phase4/12_hourly_false_alarms.txt)
 
 ## What would need rebuilding later
 

@@ -1,15 +1,16 @@
 Command: docker compose exec airflow-scheduler python -m unittest discover -s /opt/airflow/tests -v
-Date: 2026-12-28 20:22 (UTC)
-Machine: Linux (Ubuntu 24.04, 4 CPUs, 15 GB), a fresh copy of the project with its own database
+Date: 2026-12-28 22:19 (UTC)
+Machine: Linux (Ubuntu 24.04, 4 CPUs, 15 GB), a fresh copy with its own database, set up by the same commands as .github/workflows/tests.yml
 Run by: assisted run
 
   test_dag          4
-  test_dbt_models   7
+  test_dbt_models   8
+  test_dbt_step     3
   test_file_checks  13
-  test_landing      16
+  test_landing      17
   test_watchdog     2
 
-Ran 42 tests in 198.603s, OK
+Ran 47 tests in 240.251s, OK
 
 DO THE NEW TESTS FAIL WHEN THEY SHOULD?
 Each line is one mistake put into dags/nightly_fares.py by hand, then tests/test_dag.py, then the mistake taken out again.

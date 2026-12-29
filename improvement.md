@@ -36,4 +36,5 @@ would take longer to read, and Rafiq asked for three numbers.
 
 - **Code:** 138 lines for the page. It only reads, so it cannot change a number.
 - **One more service to keep running.** If it stops, the tables and the emails still work.
-- **It has no login.** It opens only on the computer that runs it until somebody opens it to the office network. It must not be put on the internet like this.
+- **One more password.** The page reaches the database with its own login, which can only read the tables it shows. So a fault in the page cannot reach the rest.
+- **Nobody has to sign in to see it.** It opens only on the computer that runs it until somebody opens it to the office network. It must not be put on the internet like this.

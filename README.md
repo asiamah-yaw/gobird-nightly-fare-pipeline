@@ -10,7 +10,7 @@ numbers each morning: average fare by airline, the most popular routes, and fare
 | Main finding | A writes some dates day first and some month first, in the same column. Read the wrong way, 2,461 rows land in the wrong month without an error. [Data findings](data_findings.md) |
 | Main numbers | 63,677 bookings, average fare 54,757 taka. On the Eid holidays fares are 77 to 78 percent above ordinary days. [The three tables](evidence/phase3/02_three_figures.txt) |
 | What I decided against | Cleaning the files before loading them. What a script drops cannot be shown later. [Memo to the contractor](etl_vs_elt_memo.md) |
-| Does it hold? | In my own rehearsals, yes. A clean clone runs by itself and gives the same figures, all 42 tests pass, three nights run twice gave the same figures, and three broken nights were noticed and repaired. [Clean clone](evidence/phase8/01_clean_clone.txt), [tests](evidence/phase8/08_tests.txt), [the same on Linux](evidence/phase8/05_linux.txt), [change request](change_request.md), [incident log](incident_log.md) |
+| Does it hold? | In my own rehearsals, yes. A clean clone runs by itself and gives the same figures, all 47 tests pass, three nights run twice gave the same figures, and three broken nights were noticed and repaired. [Clean clone](evidence/phase8/01_clean_clone.txt), [tests](evidence/phase8/08_tests.txt), [the same on Linux](evidence/phase8/05_linux.txt), [change request](change_request.md), [incident log](incident_log.md) |
 
 ## How a number is made
 
@@ -52,7 +52,7 @@ way with every table ([picture](evidence/phase6/lineage.png)).
 | Tool | Version used here |
 |---|---|
 | Docker Desktop | engine 29.10.1, Compose 5.8.1 |
-| Python, only to make the secrets | 3.15.2 |
+| Python, to make the secrets, repeat the saved queries and scan for secrets | 3.15.2 |
 | Free disk space | about 5 GB for the images |
 
 These come with the images, so there is nothing to install: Airflow 3.3.2 on Python 3.12, dbt-core 1.11.15,
@@ -78,9 +78,9 @@ macOS has not been tested.
    sed -i "s/^AIRFLOW_UID=.*/AIRFLOW_UID=$(id -u)/" .env
    ```
 
-2. Open `.env` and fill in every blank. In `POSTGRES_USER` and `POSTGRES_PASSWORD` use only letters, digits,
+2. Open `.env` and fill in every blank. In `POSTGRES_USER`, `POSTGRES_PASSWORD` and `PAGE_DB_PASSWORD` use only letters, digits,
    `-` and `_`. They go inside a connection address, where a symbol such as `@` sends Airflow to the wrong
-   server. Set them before the first start, because the database keeps the login it was created with. If `airflow-init` stops with an error, look here first.
+   server. Set the first two before the first start, because the database keeps the login it was created with. If `airflow-init` stops with an error, look here first.
 
    This makes a value for `AIRFLOW_JWT_SECRET` or `AIRFLOW_API_SECRET_KEY`. Run it once for each:
 
@@ -204,7 +204,7 @@ A file name may be plain (`fares_consolidator_a.csv`), or end in a date (`_2026-
 (`_2026-09-06T14`). Any other name, an empty file or a changed layout is refused, and the reason is written to
 `raw.landing_log`. The good files still load.
 
-Clean the rows, count the bookings and run every data check:
+Clean the rows, count the bookings and run every data check. Do this only when no run is busy in Airflow, because both would write the same tables:
 
 ```
 docker compose exec airflow-scheduler dbt build --project-dir /opt/airflow/dbt
@@ -212,7 +212,7 @@ docker compose exec airflow-scheduler dbt build --project-dir /opt/airflow/dbt
 
 | Table | What it holds |
 |---|---|
-| `mart.fct_bookings` | One row for each booking, with the file and line it came from |
+| `mart.fct_bookings` | One row for each booking, with the file and line it came from. It is new before its checks have run, so look at the morning page first: when a check failed, these rows may be wrong |
 | `mart.quarantine` | Every value we could not use, the reason, and the figure it is left out of |
 
 A booking with an unusable fare stays a booking. It is only left out of the average.
@@ -220,8 +220,8 @@ A booking with an unusable fare stays a booking. It is only left out of the aver
 
 If a consolidator writes a city in a new way, a check warns. Add the spelling to `dbt/seeds/city_spellings.csv`.
 
-Run the tests. They use their own databases and remove them afterwards. One of them sends bad files through dbt to prove
-that the checks fail when they should:
+GitHub runs every test after each push, on a stack it builds from nothing ([workflow](.github/workflows/tests.yml)). The tests use their own databases and remove them
+afterwards. Some send bad files through dbt to prove that the checks fail when they should. Run them yourself with:
 
 ```
 docker compose exec airflow-scheduler python -m unittest discover -s /opt/airflow/tests
@@ -259,7 +259,9 @@ python evidence/run_queries.py phase3
 The login of the pages is for Rafiq to decide. The others are mine. I look at all of them again before the pages are opened to the office, and when files start to come every hour.
 
 - The morning page and the lineage page have no login. Once `PAGES_ADDRESS` opens them, everyone on the network can read them. Nobody can change
-  anything there. The morning page opens the database read-only, but with the same login as the pipeline. Give it its own login before you open it.
+  anything there. The morning page has its own database login, which can only read the tables it shows ([tried out](evidence/phase8/11_page_login.txt)). Everything else uses one login that may do anything.
+- Every email goes to Mailpit, an inbox on this computer. Nobody is called at night. For real mail, change `AIRFLOW_CONN_SMTP_DEFAULT` in `docker-compose.yml` to the
+  company's mail server and set `ALERT_TO` to the person on duty.
 - A watchdog sends an email when the Airflow scheduler is down. When the whole computer or Docker is off, no email can be sent.
   If no new run shows in Airflow in the morning, look there first.
 - Ten checks look at a finished table. When one of them fails, the morning page says in red not to use that table, but the table in the database is already new

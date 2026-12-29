@@ -1,0 +1,14 @@
+Command: python evidence/phase4/hourly_false_alarms.py rows.txt, with the rows of evidence/phase4/hourly_false_alarms.sql
+Date: 2026-12-28 (UTC)
+Machine: Linux (Ubuntu 24.04, 4 CPUs, 15 GB)
+Run by: assisted run
+
+How often would quarantine_has_not_jumped stop a normal day by chance, when files come every hour?
+These are 20,000 made-up days drawn from the real rows of the first two files. They are not real hourly days.
+
+consolidator    rows with a value we cannot use   normal days stopped: only the percentage   and more than 5 bad rows
+consolidator_a                            3.1 %                                     16.2 %                      0.1 %
+consolidator_b                           12.3 %                                      9.2 %                      3.1 %
+
+A file for a whole night is not affected: on the worst real day 10.9 percent of the rows of A and 18.3 percent of B had such a value, under the limits of 15 and 25.
+tests/test_dbt_models.py sends a first hour of 6 rows through dbt: 1 or 5 bad rows pass, 6 bad rows stop the tables.

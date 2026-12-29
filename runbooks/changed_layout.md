@@ -26,7 +26,8 @@ You type every command in a terminal in the project folder. Change the date in t
 
 If the consolidator says the new layout stays, this is no longer a job for 6 a.m. Every night will be refused until the pipeline knows the new
 layout. Tell Rafiq, and give the email to the person who looks after the pipeline. The columns are listed in `dags/gobird/consolidators.py`
-and renamed in `dbt/models/staging/`. A new column also has to be added to the raw table once, with `ALTER TABLE raw.consolidator_a ADD COLUMN ...`.
+and renamed in `dbt/models/staging/`. The next run adds a new
+column to the raw table by itself.
 
 ## Is it fixed?
 

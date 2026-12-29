@@ -3,7 +3,7 @@
     python evidence/phase4/rehearse.py FOLDER
 
 FOLDER holds the files of "make_files.py hourly". Start with a new stack that has only run the first two files. This copies
-files into data/ and runs four backfills, so use a copy of the project and not the one Rafiq reads.
+files into data/ and runs three backfills, so use a copy of the project and not the one Rafiq reads.
 """
 import json
 import pathlib

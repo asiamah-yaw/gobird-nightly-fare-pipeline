@@ -30,7 +30,7 @@ fault is left alone, next to what it is when the file is read correctly.
 - The average is well above the middle booking, which is 40,870 taka. A few expensive bookings pull it up.
 - B looks 16 percent more expensive than A on the morning page (63,135 against 54,409 taka), and 28 percent over the same 13 booking days (against 49,332).
   It is not. It sells more flights abroad. On the same routes, B is no dearer.
-- The airlines do not differ either. The dearest is 4.4 percent above the cheapest, and chance alone would give a gap of that size. The order
+- The airlines do not differ either. The dearest is 4.3 percent above the cheapest, and chance alone would give a gap of that size. The order
   in the fare table is not a reason to change a price. [Airline differences](evidence/phase3/10_airline_differences.txt)
 - Fares follow the day people fly, not the day they book. On the published Eid holidays the average is 77.6 percent (Eid-ul-Fitr) and
   77.2 percent (Eid-ul-Azha) above ordinary days, and in the winter holidays 68.3 percent.
@@ -143,7 +143,7 @@ What catches the same fault when it comes again. `test_dbt_models.py` sends most
 | F-07 | `totals_match_their_parts` warns when they are more than 10 percent of a file. Each one is listed in `mart.quarantine` |
 | F-08 | `quarantine_has_not_jumped` stops the figures when many are missing |
 | F-09 | `quarantine_has_not_jumped`, the same way |
-| F-10 | `quarantine_has_not_jumped`, for travel dates |
+| F-10 | `quarantine_has_not_jumped`, for travel dates. Passengers, cabins and return dates have no check, because no figure uses them |
 
 ### F-01: Day-first and month-first dates in one column — Severity: High
 
@@ -297,7 +297,7 @@ What catches the same fault when it comes again. `test_dbt_models.py` sends most
 | 1,370 totals in B that are up to 1 taka off | The total should be the sum of its parts. | It fits rounding: B writes some amounts in whole taka. [Money](evidence/phase1/07_money.txt) |
 | Very high fares, up to 832,540 taka | That is about 15 times the average. | I compared 60,384 bookings in A with others on the same route and in the same cabin. None is more than 4 standard deviations away. [Checks that passed](evidence/phase1/10_checks_that_passed.txt) |
 | B's average fare is 63,135 and A's is 49,332 over the same booking dates | B looks 28 percent dearer. | B sells more flights abroad: 85.1 percent against 58.9. If A sold the same routes as B, A's average would be 66,017 and B's is 62,893. That is 4.7 percent lower, and small enough to be chance. [Why B looks dearer](evidence/phase2/06_why_b_is_dearer.txt) |
-| Singapore Airlines is 4.4 percent dearer than Qatar Airways | It looks like the first thing the fare table says. | With about 5,300 bookings each, an average can be off by about 850 taka by chance. The 12 airlines differ less than that would explain (F value 0.69, and 1.79 would be needed). It stays so when each fare is compared with its own route. [Airline differences](evidence/phase3/10_airline_differences.txt) |
+| Singapore Airlines is 4.3 percent dearer than Qatar Airways | It looks like the first thing the fare table says. | With about 5,300 bookings each, an average can be off by about 850 taka by chance. The 12 airlines differ less than that would explain (F value 0.69, and 1.79 would be needed). It stays so when each fare is compared with its own route. That query needs the route, so it leaves out the bookings without a destination and shows 4.4. [Airline differences](evidence/phase3/10_airline_differences.txt) |
 | B has no airline name | A has one, so it looks like a lost column. | B has the code, and both files use the same 12 codes. [Airline names](evidence/phase1/05_airline_names.txt) |
 
 I also looked for these faults and found none: a route that starts and ends in the same city, a departure before the

@@ -24,3 +24,13 @@ pg_dump took 2.0 seconds. The copy is 14,111,524 bytes.
 I deleted the refused files from the landing log, moved its times back 3 days and emptied popular_routes. The scheduler was stopped.
 $ pg_restore -U $POSTGRES_USER --clean --if-exists -d gobird /tmp/gobird.dump
 It ended without an error. All five fingerprints were the same as in part 1 again, and the landing log had its 158 lines.
+
+4. THE WHOLE DATABASE IS LOST, volume and all. Done as runbooks/backup.md says, with a copy of the first two files' night
+Everything was removed, also the database volume. Then only the database was started, the copy was put back, and the rest was started.
+$ docker compose stop
+$ docker compose up -d --wait postgres
+$ docker compose cp gobird.dump postgres:/tmp/gobird.dump
+$ docker compose exec -T postgres sh -c 'pg_restore -U $POSTGRES_USER --clean --if-exists --no-privileges -d gobird /tmp/gobird.dump'
+$ docker compose up -d
+It took 52 seconds. The last command also gives the morning page its login back, and the page opened with both lines green. All five fingerprints were those of evidence/phase8/08_tests.txt. The nightly run then started by itself, found both files already loaded, ended
+green, and the fingerprints stayed the same.

@@ -1,0 +1,15 @@
+Command: the statements below, sent from the morning page's own container with its own login
+Date: 2026-12-28 (UTC)
+Machine: Linux (Ubuntu 24.04, 4 CPUs, 15 GB), a copy of the project with its own database
+Run by: assisted run
+
+What the login of the morning page may do. It was the same before and after dbt built all tables again.
+
+  select count(*) from mart.fct_bookings                 63677
+  select count(*) from raw.consolidator_a                permission denied for table consolidator_a
+  delete from mart.popular_routes                        permission denied for table popular_routes
+  create table mart.x(a int)                             permission denied for schema mart
+  is it the superuser?                                   no
+
+Tried on a database that was made before this login existed: docker compose up -d --build added the login, and the page opened with both lines green.
+Tried on an empty one too. tests/test_dbt_models.py checks the list of tables it may read.
