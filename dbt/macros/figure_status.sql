@@ -12,6 +12,7 @@
     create schema if not exists test_failures;
     create table if not exists test_failures.figure_status (
         figure text primary key, state text not null, failed_checks text, checked_at timestamptz not null);
+    grant select on test_failures.figure_status to morning_page;
     {% for figure in ['average_fare_by_airline', 'popular_routes', 'fares_by_season'] %}
         {% set built = results | selectattr('node.resource_type', 'equalto', 'model') | selectattr('node.name', 'equalto', figure) | list %}
         {% set wrong = [] %}

@@ -115,11 +115,13 @@ services:
         chown -R "${AIRFLOW_UID:-50000}:0" /opt/airflow/{logs,dags,plugins,dbt}
         # Sets up the database and the admin, then fails here if the database cannot be reached.
         /entrypoint airflow db check || exit 1
+        cd /opt/airflow/dags && python -m gobird.page_login || exit 1
         echo "dbt (separate venv):"
         /opt/dbt-venv/bin/dbt --version
         echo "init complete"
     environment:
       <<: *airflow-env
+      PAGE_DB_PASSWORD: ${PAGE_DB_PASSWORD:?set PAGE_DB_PASSWORD in .env}
       _AIRFLOW_DB_MIGRATE: "true"
       _AIRFLOW_WWW_USER_CREATE: "true"
       _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USER:-admin}
@@ -222,21 +224,21 @@ services:
     restart: unless-stopped
 
   morning-page:
-    # Rafiq's three tables on one page. It can only read.
+    # Rafiq's three tables on one page. Its login can only read the tables it shows (dags/gobird/page_login.py).
     build: ./morning_page
     image: gobird-morning-page:1
     environment:
       GOBIRD_DB_HOST: postgres
       GOBIRD_DB_PORT: "5432"
       GOBIRD_DB_NAME: ${GOBIRD_DB_NAME:-gobird}
-      GOBIRD_DB_USER: ${POSTGRES_USER:-gobird}
-      GOBIRD_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      GOBIRD_DB_USER: morning_page
+      GOBIRD_DB_PASSWORD: ${PAGE_DB_PASSWORD}
     ports:
       - "${PAGES_ADDRESS:-127.0.0.1}:${MORNING_PAGE_PORT:-8501}:8501"
     restart: unless-stopped
     depends_on:
-      postgres:
-        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
 
 volumes:
   pgdata:

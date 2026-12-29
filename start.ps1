@@ -7,7 +7,7 @@ if (-not (Test-Path .env)) {
     Write-Host 'There is no .env file. Copy .env.example to .env and fill in every blank first.'
     exit 1
 }
-foreach ($name in 'POSTGRES_USER', 'POSTGRES_PASSWORD') {
+foreach ($name in 'POSTGRES_USER', 'POSTGRES_PASSWORD', 'PAGE_DB_PASSWORD') {
     if (-not (Select-String -Path .env -Pattern "^$name=[A-Za-z0-9_-]+\s*$" -Quiet)) {
         Write-Host "$name in .env is blank or has a symbol. Use only letters, digits, - and _."
         exit 1

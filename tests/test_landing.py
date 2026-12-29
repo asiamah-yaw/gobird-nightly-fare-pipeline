@@ -108,6 +108,15 @@ class Landing(unittest.TestCase):
                             "AND column_name NOT LIKE '\\_%%' ORDER BY ordinal_position", (schema, table))
             self.assertEqual(found, [(c, "text") for c in consolidator.columns])
 
+    def test_a_new_column_is_added_to_the_table_we_already_have(self):
+        self.addCleanup(run_sql, "DROP TABLE raw.consolidator_b")       # the next test makes it again
+        self.send("fares_consolidator_b.csv", 1)
+        self.land()
+        run_sql("ALTER TABLE raw.consolidator_b DROP COLUMN source")    # as if the layout had just got it
+        self.send("fares_consolidator_b.csv", 1, 2)
+        self.land()
+        self.assertEqual(run_sql("SELECT source, count(*) FROM raw.consolidator_b GROUP BY 1 ORDER BY 1"), [("FLYASIA", 2), (None, 1)])
+
     def test_same_file_twice_lands_once(self):
         self.send("fares_consolidator_b.csv", 1, 2)
         self.land()

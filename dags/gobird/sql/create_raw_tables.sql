@@ -25,3 +25,6 @@ CREATE TABLE IF NOT EXISTS raw.withdrawn_files (
     reason       text        NOT NULL,
     withdrawn_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- The morning page says which files are missing or were taken out (dags/gobird/page_login.py).
+GRANT SELECT ON raw.landing_log, raw.withdrawn_files TO morning_page;

@@ -16,7 +16,7 @@ from unittest import mock
 
 from test_landing import HEADER, run_sql
 
-from gobird import landing, settings
+from gobird import landing, page_login, settings
 from gobird.consolidators import CONSOLIDATOR_A, CONSOLIDATOR_B
 from gobird.file_checks import BadFile
 
@@ -83,6 +83,14 @@ class Faults(WithOwnDatabase):
             self.assertEqual(self.dbt("build"), {})
             self.assertEqual(self.status(), dict.fromkeys(figures, "good"))
 
+        with self.subTest("the morning page may read the tables it shows, and nothing else"):
+            may_read = run_sql("SELECT relname FROM pg_class WHERE relkind IN ('r', 'v') AND relnamespace::regnamespace::text IN "
+                               "('raw', 'staging', 'mart', 'test_failures') AND has_table_privilege('morning_page', oid, 'SELECT')")
+            shown = {table.split(".")[1] for table in page_login.TABLES} | {"quarantine"}
+            self.assertEqual({row[0] for row in may_read}, shown)
+            self.assertEqual(run_sql("SELECT count(*) FROM pg_class WHERE relkind = 'r' AND relnamespace::regnamespace::text IN ('raw', 'mart') "
+                                     "AND has_table_privilege('morning_page', oid, 'INSERT, UPDATE, DELETE, TRUNCATE')"), [(0,)])
+
         with self.subTest("a finished table that lost bookings is named, and only that one"):
             run_sql("DELETE FROM mart.popular_routes")
             self.assertEqual(self.dbt("build", "--select", "routes_count_every_booking"), {"routes_count_every_booking": "fail"})
@@ -96,7 +104,7 @@ class Faults(WithOwnDatabase):
                        {"ref": "GB470007", "to": "Dubayy"},                 # a spelling we do not know
                        {"ref": "GB470008", "code": "ZZ"},                   # an airline we do not know
                        {"ref": "GB470009", "leaves": "2027-06-01"}],        # further ahead than 120 days
-                      [{"ref": f"FA-9501{n}", "leaves": "Oct 20 2026"} for n in range(5)])   # a new date format
+                      [{"ref": f"FA-9501{n}", "leaves": "Oct 20 2026"} for n in range(6)])   # a new date format
             found = self.dbt("build")
             self.assertEqual(found, {
                 "booking_numbers_follow_the_dates": "warn",
@@ -107,7 +115,7 @@ class Faults(WithOwnDatabase):
                 "quarantine_has_not_jumped": "fail",
             })
             # None of the bookings disappeared, whatever was wrong with them.
-            self.assertEqual(run_sql("SELECT count(*) FROM mart.fct_bookings"), [(19,)])
+            self.assertEqual(run_sql("SELECT count(*) FROM mart.fct_bookings"), [(20,)])
 
         with self.subTest("the figures stay at the last good night, and say so"):
             self.assertEqual(self.routes(), [(10,)])
@@ -250,12 +258,21 @@ class OneDayFiles(WithOwnDatabase):
         self.assertIsNone(found["FA-95011"])        # 8 June or 6 August: both fit, so it stays unknown
 
     def test_the_quarantine_limit_counts_the_whole_day(self):
-        """One bad row in eight is a normal day, also when it sits in an hour with only two rows."""
+        """Six bad rows in 50 are a normal day, also when all six sit in an hour with only eight rows."""
         day = dt.date(2026, 9, 10)
-        self.send(day, [{"ref": f"GB48000{n}"} for n in range(6)], [{"ref": f"FA-9600{n}"} for n in range(6)], hour=0)
-        self.send(day, [{"ref": "GB480006", "to": "Nowhere"}, {"ref": "GB480007"}], [{"ref": "FA-96006"}], hour=1)
+        self.send(day, [{"ref": f"GB4800{n:02}"} for n in range(42)], [{"ref": f"FA-9600{n}"} for n in range(6)], hour=0)
+        self.send(day, [{"ref": f"GB4801{n:02}", "to": "Nowhere" if n < 6 else "Dubai"} for n in range(8)], [{"ref": "FA-96006"}], hour=1)
         self.build()
         self.assertEqual(self.dbt("test", "--select", "quarantine_has_not_jumped"), {})
+
+    def test_the_first_hour_of_a_day(self):
+        """One bad row in six is chance. Six in six is a new way of writing."""
+        check, day = "quarantine_has_not_jumped", dt.date(2026, 9, 11)
+        for bad, expected in ((1, {}), (6, {check: "fail"}), (5, {})):
+            with self.subTest(bad=bad):
+                self.send(day, [{"ref": f"GB49000{n}", "to": "Nowhere" if n < bad else "Dubai"} for n in range(6)], [{"ref": "FA-97000"}], hour=0)
+                self.build()
+                self.assertEqual(self.dbt("test", "--select", check), expected)
 
 
 class Limits(WithOwnDatabase):

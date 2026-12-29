@@ -51,6 +51,10 @@ def create_raw_tables():
             columns = ",\n    ".join(f'"{name}" text' for name in c.columns)
             cursor.execute(template.format(
                 table=c.raw_table, columns=columns, index=f"{c.source_system}_loaded_at"))
+            # A column that was added to consolidators.py later. Old rows stay empty there.
+            cursor.execute("SELECT column_name FROM information_schema.columns WHERE table_schema || '.' || table_name = %s", (c.raw_table,))
+            for name in set(c.columns) - {row[0] for row in cursor.fetchall()}:
+                cursor.execute(f'ALTER TABLE {c.raw_table} ADD COLUMN "{name}" text')
 
 
 def land_file(path, consolidator, run_id):

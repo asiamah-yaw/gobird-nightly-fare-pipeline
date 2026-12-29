@@ -15,20 +15,27 @@ flags:
 
 models:
   gobird:
+    +meta: {owner: Yaw Asiamah}
     staging:
       +schema: staging
       +materialized: view
+      files_left_out:
+        +grants: {select: [morning_page]}
     intermediate:
       +schema: staging
       +materialized: table
+      int_files:
+        +grants: {select: [morning_page]}
     marts:
       +schema: mart
+      +grants: {select: [morning_page]}     # the page's own login: dags/gobird/page_login.py
       +materialized: table
 
 on-run-end: "{{ write_figure_status() }}"
 
 seeds:
   gobird:
+    +meta: {owner: Yaw Asiamah}
     +schema: staging
 
 # The rows behind a failed test stay in the schema test_failures, and the first ones go in the alert email.
@@ -43,6 +50,7 @@ vars:
   # The most rows of one day's files that may have a value left out of a figure, in percent.
   # The worst normal day was 10.9 for A and 18.3 for B (evidence/phase2/02_quarantine.txt).
   quarantine_limit: {consolidator_a: 15, consolidator_b: 25}
+  quarantine_smallest_jump: 5     # this many bad rows are never a jump, whatever the percentage
   # How many times the usual fare the middle fare of one day may be, up or down. Whole days of A lie between 0.54 and
   # 1.38 times the usual, single hours with 5 or 6 fares go down to 0.14. Paisa would be 100 times.
   times_the_usual_fare: 10
