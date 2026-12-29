@@ -46,7 +46,10 @@ def _run(command, results_file):
         note = [f"{skipped} steps that depend on this were skipped."] if skipped else []
         raise DbtFailed("\n".join([*failed, *note, *warned]))
     if warned:
-        alerts.step_warns("\n".join(warned))
+        try:
+            alerts.step_warns("\n".join(warned))
+        except Exception:       # the tables are good, so a mail server that is down must not fail the night
+            log.exception("The email about these warnings could not be sent:\n%s", "\n".join(warned))
     if process.returncode != 0:
         raise RuntimeError(f"dbt {' '.join(command)} ended with exit code {process.returncode}.")
     return len(results)
